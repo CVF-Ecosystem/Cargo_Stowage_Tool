@@ -14,7 +14,7 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md",
-  "nextAllowedMove": "Claude independently reviews G3 source c8bf448 and the downloaded offline HTML evidence. Local Root records the technical disposition.",
+  "nextAllowedMove": "Claude verifies G3 review fixes at 8877f80 before G4 closure. Owner retains business acceptance.",
   "parkedOperatorCheckpoint": "G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.",
   "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",

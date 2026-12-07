@@ -36,3 +36,13 @@ Commit thi công **`c8bf448c310b8af72c83304e1c034b800947e910`**, trên nhánh c�
 Lượt kiểm đầu dừng ở khâu tìm cổng máy chủ Uvicorn thử. Trong lúc chẩn đoán, một tiến trình Uvicorn ngắn đã chạy thiếu `SCST_DATA_DIR` rồi được dừng. Kiểm metadata sau đó thấy thư mục mặc định `runtime-data/` chỉ có `scst.sqlite3` 12.288 byte với mtime 31/10/2026, không thấy file backup mới. Không có hash trước sự việc để đối chiếu nguyên byte. Các ca tạo snapshot trong kiểm G3 dùng DB tạm riêng. Lượt đạt chạy với log Uvicorn không màu, lấy cổng do hệ điều hành cấp.
 
 Doctor vẫn đạt 26/29 với `BEHIND_PUBLIC_REMOTE`, `LOCK_INVALID` và `ACT_INVALID_INPUT`, theo độ lệch bảo trì trong [WO G3](../../work_orders/SCST_3D_G3.md). Kết quả trên là bằng chứng kỹ thuật của bên thi công. G3 chờ Claude review. Chủ dự án giữ quyền nghiệm thu nghiệp vụ.
+
+## Trả sửa sau review độc lập ngày 07/12/2026
+
+Claude kết luận **ĐẠT kèm S1, S2** cho commit mã `c8bf448`, hồ sơ Cargo `4c43c68`. Nguồn: LAW `roadmap/REVIEW_CLAUDE_G3_SCST_3D_2026-12-07.md` tại `e81e5d8`, SHA-256 `f5c15096aaedd3aaa534b2835361c3ae69d2214c567347195b29b95541fd2356`. Commit sửa để Claude kiểm lại: **`8877f800d5746a09edd25a9526c8250ce4e3408f`**.
+
+- S1: đọc ô trên đúng worksheet và ghép theo nhãn hàng. Đối chiếu ID snapshot, revision, tổng, mã/thông điệp cảnh báo, ID bó liên quan và tổng số vấn đề với projection M2d.
+- S2: lưu tên bản và tên bó chứa thẻ thử trơ, dấu góc, dấu nháy và ký hiệu thực thể. Kiểm nguyên văn trên HTML tải thật và xác nhận không có phần tử thẻ thử. API từ chối ID ngoài mẫu tại đúng trường với HTTP 422. Thông điệp do server sinh; riêng ID và thông điệp có markup được cấp qua projection thử cho cùng bộ xuất. Mở HTML này trong context offline riêng có `bypassCSP` để kiểm bộ hiển thị độc lập với CSP. CSP sản phẩm giữ nguyên.
+- N1: bộ tạo trình tự và bộ vẽ dùng chung điều kiện PLACED kèm placement. N2: bước build từ chối bundle có dấu mở chú thích HTML.
+- Kiểm sau sửa: backend **909/909**, TypeScript và Vite **đạt**, Cargo Playwright **67/67**, không có ca trượt. Hai ca G3 nằm trong lượt hồi quy này. Lượt sửa và kiểm từ 20:20 đến 20:49 (+07), khoảng 29 phút đồng hồ, gồm thời gian chờ tiếp tục. Các file mẫu và ảnh ở phần trước được giữ cho revision đã review. Lượt hồi quy mới xuất lại file 2.000 bó 1.752.409 byte và đo 388 ms.
+- G4 chờ Claude kiểm revision sửa trước khi đóng; chủ dự án giữ nghiệm thu nghiệp vụ.

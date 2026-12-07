@@ -11,7 +11,7 @@ Memory class: POINTER_RECORD
 
 ## Current operator boundary
 
-G2-01 đạt review độc lập, xem `docs/reviews/SCST_3D_G2_REVIEW.md`. G3 mở 07/12/2026 lúc 17:47. Claude independently reviews G3 source c8bf448 and the downloaded offline HTML evidence. Local Root records the technical disposition. Xem `docs/work_orders/SCST_3D_G3.md`. G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.
+G2-01 đạt review độc lập, xem `docs/reviews/SCST_3D_G2_REVIEW.md`. G3 mở 07/12/2026 lúc 17:47. Claude verifies G3 review fixes at 8877f80 before G4 closure. Owner retains business acceptance. Xem `docs/work_orders/SCST_3D_G3.md`. G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.
 
 M5b closed 05-11-2026: root reviewed PR #8 with no repair round (docs/reviews/SCST_M5B_REVIEW.md) and merged it as 23a9395 under owner-delegated authority. Next: M5b closed technically: automatic local backup at startup and on demand is available. The MVP (multi-layer stacking plus manual and automatic backup/restore) is with the owner for trial and feedback. M3b needs owner hold measurements, real cases and stack-load data; the M5c installer is separate local work; M4 AI needs an owner decision (docs/SCST_M4_PROPOSAL.md).
 

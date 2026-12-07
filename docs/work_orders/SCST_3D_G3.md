@@ -129,13 +129,13 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
     {
       "id": "G3-01",
       "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Worker evidence returned at c8bf448; independent review pending.",
+      "gap": "Claude accepted c8bf448 with S1/S2. Repairs at 8877f80 returned for verification before G4.",
       "owner": "Claude independent implementation reviewer",
       "destination": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
-          "sha256": "85e8d3a897eeb05187bc1bcec29be50ddb7735474a55a25c15226a619f22d936"
+          "sha256": "ac34906b220d8b8f94c1c2433dffd5022c661cb798f98f240bf65afeba2f9e35"
         },
         {
           "path": "docs/reviews/SCST_3D_G3_EVIDENCE/g3-2000-metrics.json",
@@ -175,4 +175,4 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
 
 ## Bàn giao worker
 
-Hồ sơ kỹ thuật và hướng dẫn ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Chờ review độc lập trên commit `c8bf448`.
+Hồ sơ kỹ thuật và hướng dẫn ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Claude đã review c8bf448 đạt kèm S1/S2. Chờ kiểm lại sửa tại `8877f80` trước G4.

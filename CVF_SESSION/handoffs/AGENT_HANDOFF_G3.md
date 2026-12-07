@@ -8,7 +8,7 @@ Status: ACTIVE
 - Current mode: REVIEW
 - Active phase: REVIEW
 - Active role: SESSION_SYNC_STEWARD
-- Next allowed move: Claude independently reviews G3 source c8bf448 and the downloaded offline HTML evidence. Local Root records the technical disposition.
+- Next allowed move: Claude verifies G3 review fixes at 8877f80 before G4 closure. Owner retains business acceptance.
 - Parked operator checkpoint: G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.
 - Active tranche: G3
 
