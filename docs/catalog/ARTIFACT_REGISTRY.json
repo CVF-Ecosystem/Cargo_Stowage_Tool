@@ -248,6 +248,13 @@
       "family": "implementation_truth",
       "status": "ACTIVE",
       "description": "G5 work-order for 3D inspection."
+    },
+    {
+      "id": "evidence-3d-g5",
+      "family": "governed_artifact_family",
+      "path": "docs/reviews/SCST_3D_G5_EVIDENCE",
+      "description": "G5 reviewer evidence and owner instructions.",
+      "status": "ACTIVE"
     }
   ]
 }

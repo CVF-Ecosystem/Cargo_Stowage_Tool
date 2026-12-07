@@ -1,0 +1,36 @@
+# G5 — bàn giao cho Claude review độc lập
+
+Status: WORKER_RETURN
+Risk: R2
+Worker: Codex Local
+Reviewer: Claude Local (pending independent review)
+
+Nhánh cục bộ `codex/g5-3d-view-controls`, bắt đầu từ `23a9649`. Commit SPEC/WO `604da6b`, thi công `6f3a25d`, bản cuối để review **`e1b9228889b8bc2792ae02a738b55e4a2ba43f26`**. Giai đoạn REVIEW. Claude kiểm độc lập trước khi Local Root xét FREEZE. Chủ Cargo giữ quyền nghiệm thu nghiệp vụ, merge và push.
+
+## Cách dùng cho chủ dự án
+
+1. Mở phương án có nhiều tầng. Chọn **Đến tầng 0** để chỉ xem các bó trên sàn. Bộ lọc đếm tầng từ 0; bảng báo cáo đếm từ 1. Số **Đang hiện X/Y bó** dùng số bó đã đặt làm mẫu số. **Tất cả** bỏ giới hạn tầng.
+2. Chọn mã bó từ danh sách hàng hoặc chọn bó trong cảnh. Đọc danh sách **bó đỡ trực tiếp** (xanh đậm) và **bó phía trên cần nhấc trước** (nâu). Danh sách tính trên toàn phương án, kể cả những bó đang bị ẩn. “Chưa xác định được” báo dữ liệu quan hệ thiếu hoặc có cảnh báo. Đây là quan hệ hình học ghi trong phương án, chưa phải hướng dẫn nâng hạ nghiệp vụ.
+3. Bấm **Nhìn trên**, **Nhìn mạn**, **Nhìn đầu hầm** hoặc **Vừa khung** để canh theo phần hàng đang hiện. Nếu WebGL không khả dụng, mặt bằng SVG cho thấy bó cao nhất còn hiện ở mỗi cột. Có thể chọn mã trong bảng để đọc thông tin của bó nằm dưới.
+4. Để phát lại, mở bản đã lưu hoặc tải **HTML tương tác** từ trang báo cáo và mở file cục bộ. Thay giới hạn tầng giữ nguyên bước phát. Ví dụ ở bước 9 của phương án mẫu, chọn Đến tầng 0 cho thấy 8/15 bó, chuyển Tất cả cho thấy 9/15.
+
+## Kết quả đối chiếu
+
+| Điều kiện | Kết quả trên ứng dụng và file tải xuống |
+|---|---|
+| G5-01 · Tầng và phát lại | Tầng 0 hiện 8/15. SVG hiển thị đúng tập mã của tám cột và thay bó trên cùng khi đổi tầng. Bước 9 giữ nguyên khi đổi bộ lọc. Phương án một tầng hiện 8/8, không có bộ chọn tầng. |
+| G5-02 · Quan hệ đỡ | Chọn P04 thấy P05 ở danh sách và màu phía trên. Chọn B03 thấy B02 ở danh sách và màu đỡ trực tiếp. Đồ thị chung xác minh quan hệ bắc cầu, cảnh báo, thiếu đỡ, ID sai và chu trình. |
+| G5-03 · Camera | Đối chiếu vị trí camera với đích nhìn khi chọn trên/mạn/đầu hầm. SUP01 kiểm phép chiếu các góc khối bao hàng. Nút Đặt lại khôi phục khung cảnh ban đầu có hầm/tàu; Vừa khung canh phần hàng. |
+| G5-04 · Hồi quy và offline | Pytest 909/909, TypeScript + Vite đạt, Playwright 70/70 trên Chromium. Đã mở file cục bộ khi ngắt mạng, kiểm cả WebGL và SVG. Kiểm G3 ghi 0 yêu cầu ngoài, 0 vi phạm CSP, 0 lần ghi storage và đối chiếu projection/XLSX. |
+
+[File HTML 15 bó đã tải](g5-real-download.html), 583.827 byte, SHA-256 `c9eb311a4dcc28af443fe286e06c2b5e604f51f161d735cf6dd30bb0554679fb`. Đã băm riêng script nhúng, đối chiếu hash base64 trong CSP và so nguyên văn giấy phép với three/LICENSE. Lượt biên 2.000 bó cho file 1.757.078 byte, 518 ms tới renderer ready trên Chromium 156, Windows, i5-1240P; cả hai dưới trần 5.000.000 byte. Fixture tổng hợp của G5 khớp SHA-256 của LAW R2 `4dd4ec27fd7703afda405c833599bcbc3c3b66ac83d398a86cd23478a55889d9`.
+
+Ảnh cắt theo vùng viewer tại viewport desktop 1440 × 1100 và 390 × 844. [App desktop](app-desktop.png) · [App 390](app-390.png) · [App thiếu WebGL](app-fallback-390.png) · [Offline desktop](offline-webgl-desktop.png) · [Offline 390](offline-webgl-390.png) · [SVG desktop](offline-svg-desktop.png) · [SVG 390](offline-svg-390.png). [SHA-256 của HTML và bảy ảnh](OUTPUTS.sha256).
+
+## Giới hạn, lỗi đã sửa và ngân sách
+
+Cả pytest, Playwright và tiến trình API thử dùng SCST_DATA_DIR tạm. Không mở DB chủ dự án để tính lại mã băm. Mốc lịch sử `7797da30…` thuộc lần G4. Phạm vi thay đổi gồm frontend, test và hồ sơ, không có backend, dependency hay lockfile.
+
+Lượt kiểm đầu phát hiện selector của bảng thu gọn, cách nạp module trong test và hành vi nút Đặt lại góc nhìn. Đã sửa selector/import, khôi phục hành vi reset riêng và kiểm lại toàn bộ. Doctor giữ độ lệch S3 (26/29); phần đối soát core/lock/activation ở làn bảo trì workspace. Pre-dispatch Cargo đạt 6/6. Build còn cảnh báo kích thước chunk Vite, pytest còn cảnh báo deprecation của Starlette.
+
+Từ khoảng 23:52 ngày 07/12 đến 00:20 ngày 08/12 (+07), tính khoảng 29/150 phút đến bàn giao, còn khoảng 121 phút cho sửa sau review. G5 chưa có phán quyết độc lập hoặc nghiệm thu nghiệp vụ.

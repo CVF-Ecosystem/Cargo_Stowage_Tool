@@ -33,6 +33,7 @@ Machine-readable source: `docs/catalog/ARTIFACT_REGISTRY.json`
 - G1 synthetic packaging review evidence, local only.: `docs/reviews/SCST_3D_G1_EVIDENCE/`
 - G2 worker return, screenshots and portable receipts from the reviewed revision.: `docs/reviews/SCST_3D_G2_EVIDENCE/`
 - Offline HTML downloads, screenshots, timing and worker return for independent G3 review.: `docs/reviews/SCST_3D_G3_EVIDENCE/`
+- G5 reviewer evidence and owner instructions.: `docs/reviews/SCST_3D_G5_EVIDENCE/`
 - Historical review packages and paused M1; not execution authority.: `archive/`
 - Decisions; SCST-D001 records owner agreement on overall direction (M0).: `docs/decisions/`
 - Shared project learning, value-filtered parent intake and returned adoption.: `docs/reviews/learnings/`

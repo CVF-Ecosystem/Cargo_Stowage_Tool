@@ -5,11 +5,15 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: BUILD
-- Active phase: BUILD
-- Active role: IMPLEMENTATION_WORKER
-- Next allowed move: Implement G5 and return verified artifacts for independent Claude review.
+- Current mode: REVIEW
+- Active phase: REVIEW
+- Active role: REVIEWER
+- Next allowed move: Claude independently reviews G5 material commit e1b9228, the screenshots and the actual offline export. Local Root records the review disposition before FREEZE.
 - Parked operator checkpoint: Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G5
 
 Local Root nhận G5 theo B1. SPEC và WO SCST_3D_G5. Reviewer Claude, chủ Cargo giữ quyết định nghiệp vụ và remote. BOOTSTRAP_MIGRATION_PENDING.
+
+## Worker return
+
+Commit e1b9228. Hồ sơ và hướng dẫn: `docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md`. Claude giữ review độc lập; việc nghiệm thu, merge và push thuộc chủ dự án.

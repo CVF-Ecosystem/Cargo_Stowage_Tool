@@ -5,11 +5,11 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: BUILD
-- Active phase: BUILD
+- Current mode: REVIEW
+- Active phase: REVIEW
 - Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md
 
-G5 — Implement G5 and return verified artifacts for independent Claude review.
+G5 — Claude independently reviews G5 material commit e1b9228, the screenshots and the actual offline export. Local Root records the review disposition before FREEZE.
 
 ## Current operator boundary
 
