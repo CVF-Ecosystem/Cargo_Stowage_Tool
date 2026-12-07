@@ -16,6 +16,19 @@ const noWebGL = () => {
   } as typeof original;
 };
 async function saveScreenshot(page: Page, path: string) {
+  // Look toward the exposed side of the B01–B03 column, so adjacent columns
+  // do not hide the selected bundle and its direct support in the evidence.
+  const canvas = page.locator('#cargo-scene canvas, [data-testid="three-canvas"]').first();
+  if (await canvas.isVisible()) {
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + box.width * 0.8;
+    const y = box.y + box.height * 0.5;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.height * 0.47, y, { steps: 12 });
+    await page.mouse.up();
+  }
   const target = page.locator('#cargo-scene').locator('..');
   if (await target.count()) await target.screenshot({ path });
   else await page.getByRole('region', { name: 'Mô hình chất xếp' }).screenshot({ path });
