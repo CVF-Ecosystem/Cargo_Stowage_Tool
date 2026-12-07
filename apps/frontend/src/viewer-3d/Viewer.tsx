@@ -350,7 +350,7 @@ export default function Viewer(props: Props) {
             <button
               className="icon-button"
               onClick={() =>
-                setCameraCommand((c) => ({ kind: "fit", serial: c.serial + 1 }))
+                setCameraCommand((c) => ({ kind: "initial", serial: c.serial + 1 }))
               }
               aria-label="Đặt lại góc nhìn"
             >
