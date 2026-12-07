@@ -1,6 +1,6 @@
 # SCST 3D — work order G3 bản HTML tương tác offline
 
-Status: DISPATCH_READY
+Status: COMPLETE_PENDING_REVIEW
 dispatchKind: INITIAL
 Owner: Local Root Cargo
 Risk: R2
@@ -71,17 +71,17 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét bản xuất và bằng chứng, xác định phần cần sửa hoặc chuyển review."
     }
   },
-  "phase": "DISPATCH",
+  "phase": "REVIEW",
   "action": {
-    "kind": "IMPLEMENT",
+    "kind": "REVIEW",
     "selected": [
       "G3-01"
     ],
-    "owner": "Codex Local IMPLEMENTATION_WORKER",
-    "output": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
+    "owner": "Claude independent implementation reviewer",
+    "output": "docs/reviews/SCST_3D_G3_REVIEW.md",
     "budgetMinutes": 80,
     "stop": "Hoàn thành G3-01, chạm trần 80 phút từ 17:47, chạm trần tổng còn lại hoặc vượt quyền.",
-    "next": "Claude review độc lập; G4 cần quyền riêng."
+    "next": "Local Root records review findings and disposition. G4 requires separate authority."
   },
   "rows": [
     {
@@ -128,11 +128,28 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
     },
     {
       "id": "G3-01",
-      "state": "NOT_STARTED",
-      "gap": "Cần HTML thực tế và bằng chứng offline, đối soát XLSX, kích thước và phép đo.",
-      "owner": "Codex Local IMPLEMENTATION_WORKER",
+      "state": "IMPLEMENTED_UNPROVED",
+      "gap": "Worker evidence returned at c8bf448; independent review pending.",
+      "owner": "Claude independent implementation reviewer",
       "destination": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
-      "evidence": []
+      "evidence": [
+        {
+          "path": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
+          "sha256": "85e8d3a897eeb05187bc1bcec29be50ddb7735474a55a25c15226a619f22d936"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G3_EVIDENCE/g3-2000-metrics.json",
+          "sha256": "6b69d4f7d35a76ee5fcc9c040df7e2de78a9dba502f09bab1b4aa3eab2e4d35c"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G3_EVIDENCE/g3-desktop.png",
+          "sha256": "e1ecfb35c219d927cd9ff5baf2f034f069c55fa977302ce97edd9a190a93145d"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G3_EVIDENCE/g3-390-scene.png",
+          "sha256": "368dfc6e9cc7db27cfce15464008b102e5b30f35d20620bbcc808dd61baca157"
+        }
+      ]
     },
     {
       "id": "G4-01",
@@ -146,12 +163,16 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "supportingWork": [],
   "conclusions": {
     "tranche": "PENDING",
-    "trancheSummary": "G3 đã phát hành, chờ thi công và review.",
+    "trancheSummary": "G3 implementation and worker verification complete; independent review pending.",
     "trancheEvidence": [],
     "product": "PENDING",
-    "productSummary": "G3, G4 và nghiệm thu nghiệp vụ còn mở.",
+    "productSummary": "G4 and owner business acceptance remain pending.",
     "acceptance": [],
     "owner": "Chủ dự án Cargo"
   }
 }
 ```
+
+## Bàn giao worker
+
+Hồ sơ kỹ thuật và hướng dẫn ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Chờ review độc lập trên commit `c8bf448`.

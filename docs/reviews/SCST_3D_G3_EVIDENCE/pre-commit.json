@@ -2,12 +2,12 @@
   "bundleSha256": "80edcd2e4b605f440b94df963ed304ffed0f803bfa057a951360e39f014efc2b",
   "executionContext": "project-copy",
   "exitCode": 0,
-  "head": "7c8ccf5d69a4cc2c0096ed9eb49d134f3bd452fd",
-  "invokedAtUtc": "2026-12-07T10:51:37+00:00",
+  "head": "c8bf448c310b8af72c83304e1c034b800947e910",
+  "invokedAtUtc": "2026-12-07T11:16:21+00:00",
   "phase": "pre-commit",
   "profileId": "cvf.downstreamGateProfile@1.2.0",
   "profileSha256": "faaf9273ada3fd826e6372898d134fe7ad0157528f25b7720211c31cfc209bd5",
-  "range": "WORKTREE_SCOPE mode=WORKTREE_SCOPE base=None head=7c8ccf5d69a4cc2c0096ed9eb49d134f3bd452fd candidates=39 deleted=0",
+  "range": "WORKTREE_SCOPE mode=WORKTREE_SCOPE base=None head=c8bf448c310b8af72c83304e1c034b800947e910 candidates=43 deleted=0",
   "results": [
     {
       "controlId": "CVF-DG-INST-01",
@@ -31,7 +31,7 @@
       "controlId": "CVF-DG-APPL-01",
       "findingCount": 0,
       "ok": true,
-      "outcome": "PASS"
+      "outcome": "NOT_APPLICABLE_WITH_REASON"
     },
     {
       "controlId": "CVF-DG-ROLE-01",

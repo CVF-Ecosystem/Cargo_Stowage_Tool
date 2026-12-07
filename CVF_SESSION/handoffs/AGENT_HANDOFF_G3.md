@@ -5,10 +5,10 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: BUILD
-- Active phase: BUILD
-- Active role: IMPLEMENTATION_WORKER
-- Next allowed move: Implement D3-D4 and return the tested offline HTML and same-snapshot report parity evidence within the G3 budget.
+- Current mode: REVIEW
+- Active phase: REVIEW
+- Active role: SESSION_SYNC_STEWARD
+- Next allowed move: Claude independently reviews G3 source c8bf448 and the downloaded offline HTML evidence. Local Root records the technical disposition.
 - Parked operator checkpoint: G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.
 - Active tranche: G3
 
@@ -27,3 +27,7 @@ Pre-dispatch profile Cargo 1.2 PASS 6/6 với WO G3, receipt `docs/reviews/SCST_
 ## Remainder and return
 
 Nộp HTML xuất thực tế, hai ảnh và báo cáo ở `docs/reviews/SCST_3D_G3_EVIDENCE/`. Claude review đúng revision. G4 chờ quyền riêng. Chủ dự án giữ nghiệm thu nghiệp vụ.
+
+## Bàn giao G3
+
+Commit thi công `c8bf448`. Kết quả và hướng dẫn cho chủ dự án ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Local Root chuyển sang SESSION_SYNC_STEWARD để bàn giao cho Claude review độc lập.

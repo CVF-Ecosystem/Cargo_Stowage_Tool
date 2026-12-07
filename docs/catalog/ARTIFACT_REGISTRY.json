@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "updatedAt": "2026-12-07",
-  "claimBoundary": "G2 playback passed independent technical review. G3 offline export is in BUILD. Business acceptance and live governance evidence remain separate.",
+  "claimBoundary": "G2 playback passed independent technical review. G3 offline export awaits independent review. Business acceptance and live governance evidence remain separate.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -65,7 +65,7 @@
       "family": "continuity",
       "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md",
       "status": "ACTIVE",
-      "description": "Active G3 BUILD handoff and offline export scope."
+      "description": "Active G3 REVIEW handoff for the offline report."
     },
     {
       "id": "truth-implementation-status",
@@ -225,7 +225,7 @@
       "id": "evidence-3d-g3",
       "family": "governed_artifact_family",
       "path": "docs/reviews/SCST_3D_G3_EVIDENCE",
-      "description": "G3 offline report receipts and pending worker evidence.",
+      "description": "Offline HTML downloads, screenshots, timing and worker return for independent G3 review.",
       "status": "ACTIVE"
     }
   ]
