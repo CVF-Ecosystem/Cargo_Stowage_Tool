@@ -1,6 +1,6 @@
 # SCST 3D — work order G2 phát lại minh họa
 
-Status: DISPATCH_READY
+Status: COMPLETE_PENDING_REVIEW
 dispatchKind: INITIAL
 Owner: Local Root Cargo
 Risk: R2
@@ -26,7 +26,7 @@ B1 tại `../local-agent-workspace/roadmap/ROADMAP_3D_VA_CAPABILITY_CHOT_2026-12
 
 ## Checker Source Read-Ahead Block
 
-Đã đọc checker installed `scripts/cvf_gates/check_gate_to_role_closeability.py`, `cvf_milestone_coverage.py`, `cvf_dg_continuity.py` và `cvf_dg_routing.py`. Trạng thái `DISPATCH_READY`, route `INITIAL`; một block coverage pha `DISPATCH` với action `IMPLEMENT` và tất cả ID trong bảng authority. Next move, phase, order và handoff khớp continuity.
+Đã đọc checker installed `scripts/cvf_gates/check_gate_to_role_closeability.py`, `cvf_milestone_coverage.py`, `cvf_dg_continuity.py` và `cvf_dg_routing.py`. Pre-dispatch đã kiểm trạng thái `DISPATCH_READY` và route `INITIAL`. Trạng thái `COMPLETE_PENDING_REVIEW` dùng một block coverage pha `REVIEW` với action `REVIEW` và tất cả ID trong bảng authority. Next move, phase, order và handoff khớp continuity.
 
 ## Gate-To-Role Closeability Contract
 
@@ -72,17 +72,17 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét tiếp nhận G2, sửa cùng phạm vi hoặc ghi phần chưa hoàn thành."
     }
   },
-  "phase": "DISPATCH",
+  "phase": "REVIEW",
   "action": {
-    "kind": "IMPLEMENT",
+    "kind": "REVIEW",
     "selected": [
       "G2-01"
     ],
-    "owner": "Codex Local IMPLEMENTATION_WORKER",
-    "output": "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
+    "owner": "Claude Local independent reviewer",
+    "output": "docs/reviews/SCST_3D_G2_REVIEW.md",
     "budgetMinutes": 70,
-    "stop": "Bằng chứng G2-01 đầy đủ hoặc tới trần 70 phút tính từ 17:04, không đặt lại khi sửa; dừng phần phụ thuộc nếu vượt quyền.",
-    "next": "Claude review độc lập; G3 cần hồ sơ riêng và phần ngân sách còn lại."
+    "stop": "Trả quyết định độc lập trên đúng revision mã hoặc ghi ranh giới bằng chứng và thời lượng còn lại.",
+    "next": "Local Root ghi quyết định và xử lý findings; G3 cần hồ sơ riêng và phần ngân sách còn lại."
   },
   "rows": [
     {
@@ -104,11 +104,24 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
     },
     {
       "id": "G2-01",
-      "state": "NOT_STARTED",
-      "gap": "Cần code playback và bằng chứng flow, hồi quy, ảnh.",
-      "owner": "Codex Local",
-      "destination": "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
-      "evidence": []
+      "state": "IMPLEMENTED_UNPROVED",
+      "gap": "Mã 073e9a2b4206de4d7df12b9dd828bcfcd0b8dbaa đã trả cùng hồi quy và hai ảnh. Đang chờ Claude review độc lập.",
+      "owner": "Claude Local independent reviewer",
+      "destination": "docs/reviews/SCST_3D_G2_REVIEW.md",
+      "evidence": [
+        {
+          "path": "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
+          "sha256": "81a64b4a4f3541e1c2fb8dfbe0b398204d0f5e126cb7f50e564d5f5a03925dcf"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G2_EVIDENCE/g2-desktop.png",
+          "sha256": "48256289997d5cb82b84b727fcf857b52b5f23762c026451bd70b92f9e73da85"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G2_EVIDENCE/g2-390-invalid.png",
+          "sha256": "827654b22dcbe6d870a46d4191cc6c69b854fa6a402bcf88acbeef4fc0557d97"
+        }
+      ]
     },
     {
       "id": "G3-01",
@@ -130,8 +143,13 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "supportingWork": [],
   "conclusions": {
     "tranche": "PENDING",
-    "trancheSummary": "G2 mới phát hành, cần thi công, kiểm nội bộ và review.",
-    "trancheEvidence": [],
+    "trancheSummary": "G2 đã thi công và trả bằng chứng, đang chờ Claude review độc lập.",
+    "trancheEvidence": [
+      {
+        "path": "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
+        "sha256": "81a64b4a4f3541e1c2fb8dfbe0b398204d0f5e126cb7f50e564d5f5a03925dcf"
+      }
+    ],
     "product": "PENDING",
     "productSummary": "G3/G4 và nghiệm thu nghiệp vụ còn mở.",
     "acceptance": [],

@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "continuityContract": "cvf.downstreamContinuityContract@1.0.0",
   "projectName": "Cargo_Stowage_Tool",
-  "currentMode": "BUILD",
-  "activePhase": "BUILD",
+  "currentMode": "REVIEW",
+  "activePhase": "REVIEW",
   "phaseModel": [
     "INTAKE",
     "DESIGN",
@@ -14,9 +14,9 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md",
-  "nextAllowedMove": "Build D1-D2 and return focused and regression evidence for independent review within the G2 budget.",
+  "nextAllowedMove": "Claude independently reviews G2 source revision 073e9a2b4206de4d7df12b9dd828bcfcd0b8dbaa and its worker evidence. Local Root records the resulting technical disposition before any other tranche.",
   "parkedOperatorCheckpoint": "G3 HTML export and G4 closure stay separately owned. Existing M5b checkpoints continue, including M3b measured-hold, real cases and load data, M5c, M4 AI and owner business acceptance.",
-  "activeRole": "IMPLEMENTATION_WORKER",
+  "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "updatedAt": "2026-12-07",
   "activeTranche": "G2"

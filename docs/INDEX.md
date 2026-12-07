@@ -5,13 +5,13 @@ Machine-readable source: `docs/catalog/ARTIFACT_REGISTRY.json`
 ## Start Here
 
 - Active session/phase/role state.: `CVF_SESSION/ACTIVE_SESSION_STATE.json`
-- Active G2 BUILD handoff, local scope and independent review route.: `CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md`
+- Active G2 REVIEW handoff and independent reviewer route.: `CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md`
 - Project continuity front door.: `CVF_SESSION_MEMORY.md`
 - CVF development adoption DESIGN and source matrix; DEV criteria unaccepted, evidence limits and owned remainder.: `docs/project/SCST_CVF_DEVELOPMENT_ADOPTION.md`
 - CVF enforcement manifest.: `.cvf/manifest.json`
 - Milestone source bindings including additive CVF-DEV authority; historical sections preserved.: `docs/milestone-coverage-authority.json`
 - Original and destination paths with SHA-256 for organization only.: `archive/2026-10-31/ORGANIZATION_MANIFEST.json`
-- Issued G2 work order and coverage decision.: `docs/work_orders/SCST_3D_G2.md`
+- G2 order, returned implementation and pending independent review coverage.: `docs/work_orders/SCST_3D_G2.md`
 - CVF governance policy.: `.cvf/policy.json`
 - Closed schema reference for the Artifact Registry.: `docs/catalog/schemas/ARTIFACT_REGISTRY.schema.json`
 - Closed schema reference for the Module Registry.: `docs/catalog/schemas/MODULE_REGISTRY.schema.json`
@@ -26,6 +26,7 @@ Machine-readable source: `docs/catalog/ARTIFACT_REGISTRY.json`
 ## Governed Artifact Families
 
 - G1 synthetic packaging review evidence, local only.: `docs/reviews/SCST_3D_G1_EVIDENCE/`
+- G2 worker return, screenshots, and portable gate receipts for independent review.: `docs/reviews/SCST_3D_G2_EVIDENCE/`
 - Historical review packages and paused M1; not execution authority.: `archive/`
 - Decisions; SCST-D001 records owner agreement on overall direction (M0).: `docs/decisions/`
 - Shared project learning, value-filtered parent intake and returned adoption.: `docs/reviews/learnings/`

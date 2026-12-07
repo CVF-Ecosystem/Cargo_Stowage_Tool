@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "updatedAt": "2026-12-07",
-  "claimBoundary": "M5b technical closeout remains in the historical handoff. G2 playback is in BUILD. G1 evidence covers synthetic packaging only. Business acceptance and live governance evidence remain separate.",
+  "claimBoundary": "M5b technical closeout remains in the historical handoff. G2 playback awaits independent review. G1 evidence covers synthetic packaging only. Business acceptance and live governance evidence remain separate.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -65,7 +65,7 @@
       "family": "continuity",
       "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md",
       "status": "ACTIVE",
-      "description": "Active G2 BUILD handoff, local scope and independent review route."
+      "description": "Active G2 REVIEW handoff and independent reviewer route."
     },
     {
       "id": "truth-implementation-status",
@@ -191,7 +191,7 @@
       "family": "implementation_truth",
       "path": "docs/work_orders/SCST_3D_G2.md",
       "status": "ACTIVE",
-      "description": "Issued G2 work order and coverage decision."
+      "description": "G2 order, returned implementation and pending independent review coverage."
     },
     {
       "id": "evidence-3d-g1",
@@ -199,6 +199,13 @@
       "path": "docs/reviews/SCST_3D_G1_EVIDENCE",
       "status": "ACTIVE",
       "description": "G1 synthetic packaging review evidence, local only."
+    },
+    {
+      "id": "evidence-3d-g2",
+      "family": "governed_artifact_family",
+      "path": "docs/reviews/SCST_3D_G2_EVIDENCE",
+      "status": "ACTIVE",
+      "description": "G2 worker return, screenshots, and portable gate receipts for independent review."
     }
   ]
 }
