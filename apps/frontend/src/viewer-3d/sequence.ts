@@ -1,3 +1,4 @@
+import { supportGraph } from "./inspection";
 import type { Placement, Plan } from "../features/model";
 
 type Sequence = { order: string[]; problem: string | null };
@@ -21,21 +22,7 @@ export function deriveSequence(
     code.startsWith("LAYER_") || code === "OUT_OF_BOUNDS" || code === "OVERLAP");
   if (geometry) return unavailable(`Phương án có cảnh báo hình học ${geometry.code}. Xem các bó liên quan trên mặt bằng.`);
 
-  const ordered = [...plan.placements].sort(placementOrder);
-  const placed = new Set(ordered.map(p => p.unit_id));
-  if (placed.size !== ordered.length) return unavailable("Phương án có mã bó được đặt nhiều lần.");
-  const seen = new Set<string>();
-  for (const p of ordered) {
-    const supports = p.supported_by ?? [];
-    if ((p.z_mm > 0 || p.layer > 0) && !supports.length)
-      return unavailable(`Bó ${p.unit_id} thiếu thông tin bó đỡ.`);
-    if (new Set(supports).size !== supports.length)
-      return unavailable(`Bó ${p.unit_id} khai báo trùng bó đỡ.`);
-    for (const id of supports) {
-      if (!placed.has(id)) return unavailable(`Bó ${p.unit_id} dẫn tới bó đỡ chưa đặt ${id}.`);
-      if (!seen.has(id)) return unavailable(`Quan hệ đỡ của ${p.unit_id} với ${id} tạo vòng hoặc sai thứ tự tầng.`);
-    }
-    seen.add(p.unit_id);
-  }
-  return { order: [...seen], problem: null };
+  const graph = supportGraph(plan.placements);
+  if (graph.problem !== null) return unavailable(graph.problem);
+  return { order: [...plan.placements].sort(placementOrder).map(p => p.unit_id), problem: null };
 }

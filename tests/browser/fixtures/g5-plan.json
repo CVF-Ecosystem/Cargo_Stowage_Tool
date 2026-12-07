@@ -1,0 +1,322 @@
+{
+  "contract_version": "scst.m2a.v1",
+  "source": "SYNTHETIC",
+  "cargo_source": "SYNTHETIC",
+  "stacking": "COLUMNS_V1",
+  "hold": {
+    "id": "HOLD-R2",
+    "name": "Hầm mẫu R2",
+    "length_mm": 12500,
+    "width_mm": 6000,
+    "height_mm": 4000,
+    "shape": "BOX"
+  },
+  "limits": {
+    "certificate_cargo_limit_g": 50000000,
+    "voyage_cargo_limit_g": 50000000,
+    "cargo_onboard_g": 0
+  },
+  "units": [
+    {
+      "id": "B01",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "B02",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "B03",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "P04",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "P05",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "B06",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "P07",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "P08",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "P09",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "B10",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "B11",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "B12",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "P13",
+      "name": "Bó thép ống",
+      "kind": "PIPE_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 800,
+      "mass_g": 1850000
+    },
+    {
+      "id": "B14",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    },
+    {
+      "id": "B15",
+      "name": "Bó thép thanh",
+      "kind": "BAR_BUNDLE",
+      "requirement": "required",
+      "length_mm": 6000,
+      "width_mm": 1000,
+      "height_mm": 650,
+      "mass_g": 2500000
+    }
+  ],
+  "placements": [
+    {
+      "unit_id": "B01",
+      "x_mm": 0,
+      "y_mm": 0,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B02",
+      "x_mm": 0,
+      "y_mm": 0,
+      "z_mm": 650,
+      "layer": 1,
+      "supported_by": [
+        "B01"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B03",
+      "x_mm": 0,
+      "y_mm": 0,
+      "z_mm": 1300,
+      "layer": 2,
+      "supported_by": [
+        "B02"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P04",
+      "x_mm": 0,
+      "y_mm": 1200,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P05",
+      "x_mm": 0,
+      "y_mm": 1200,
+      "z_mm": 800,
+      "layer": 1,
+      "supported_by": [
+        "P04"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B06",
+      "x_mm": 0,
+      "y_mm": 2400,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P07",
+      "x_mm": 0,
+      "y_mm": 4800,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P08",
+      "x_mm": 0,
+      "y_mm": 4800,
+      "z_mm": 800,
+      "layer": 1,
+      "supported_by": [
+        "P07"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P09",
+      "x_mm": 0,
+      "y_mm": 4800,
+      "z_mm": 1600,
+      "layer": 2,
+      "supported_by": [
+        "P08"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B10",
+      "x_mm": 6400,
+      "y_mm": 0,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B11",
+      "x_mm": 6400,
+      "y_mm": 1200,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B12",
+      "x_mm": 6400,
+      "y_mm": 1200,
+      "z_mm": 650,
+      "layer": 1,
+      "supported_by": [
+        "B11"
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "P13",
+      "x_mm": 6400,
+      "y_mm": 3600,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B14",
+      "x_mm": 6400,
+      "y_mm": 4800,
+      "z_mm": 0,
+      "layer": 0,
+      "supported_by": [],
+      "yaw_deg": 0
+    },
+    {
+      "unit_id": "B15",
+      "x_mm": 6400,
+      "y_mm": 4800,
+      "z_mm": 650,
+      "layer": 1,
+      "supported_by": [
+        "B14"
+      ],
+      "yaw_deg": 0
+    }
+  ]
+}

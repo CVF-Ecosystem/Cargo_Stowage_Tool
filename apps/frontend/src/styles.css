@@ -1255,6 +1255,30 @@ tbody tr:hover {
 
 .viewer-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
 
+.viewer-layer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.viewer-layer label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.viewer-layer select { max-width: 100%; }
+.viewer-relations {
+  display: grid;
+  gap: 4px;
+  margin-top: 0.65rem;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.viewer-relations .swatch { margin-right: 6px; }
+
 .sequence-panel {
   border: 1px solid #dfe6d8;
   border-radius: 6px;

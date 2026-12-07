@@ -6,6 +6,8 @@ import { profileBody, type ProfileDetail } from "../api/client";
 import { dimensions, footprint, type Plan } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import { packingFor } from "../features/packing";
+import { frameCargo } from "./cargoCamera";
+import { relationColors, relationFor, type supportRelations } from "./inspection";
 import {
   buildPacking,
   isWarnUnit,
@@ -26,6 +28,7 @@ type Props = {
   selected: string;
   onSelect: (id: string) => void;
   issueIds: Set<string>;
+  relations: ReturnType<typeof supportRelations>;
   onFailure: () => void;
   cameraCommand: { kind: string; serial: number };
   shipVisible: boolean;
@@ -81,6 +84,21 @@ type State = {
 };
 const diagnostic = () =>
   new URLSearchParams(window.location.search).get("viewerDiagnostics") === "1";
+
+const relationTints = {
+  supports: Number.parseInt(relationColors.supports.slice(1), 16),
+  above: Number.parseInt(relationColors.above.slice(1), 16),
+};
+
+function itemBounds(item: Item): T.Box3 {
+  const { width, height, depth } = (item.mesh.geometry as T.BoxGeometry).parameters;
+  const half = new T.Vector3(width, height, depth).multiplyScalar(0.5);
+  return new T.Box3(
+    item.mesh.position.clone().sub(half),
+    item.mesh.position.clone().add(half),
+  );
+}
+
 export default function Scene(props: Props) {
   const host = useRef<HTMLDivElement>(null),
     state = useRef<State | null>(null),
@@ -187,6 +205,8 @@ export default function Scene(props: Props) {
             p = (mesh.geometry as T.BoxGeometry).parameters;
           return {
             id,
+            color: `#${(mesh.material as T.MeshStandardMaterial).color.getHexString()}`,
+            relation: relationFor(latest.current.relations, id),
             uuid: mesh.uuid,
             position: mesh.position.toArray(),
             dimensions: [p.width, p.height, p.depth],
@@ -291,12 +311,15 @@ export default function Scene(props: Props) {
       }
     };
     s.tint = () => {
-      const { selected, issueIds } = latest.current,
+      const { selected, issueIds, relations } = latest.current,
         dirty = new Set<T.InstancedMesh>(),
         c = new T.Color();
       for (const r of s.packRanges) {
+        const relation = relationFor(relations, r.id);
         const color =
-          r.id === selected ? SELECTED_COLOR : issueIds.has(r.id) ? ISSUE_COLOR : PIPE_COLOR;
+          r.id === selected ? SELECTED_COLOR :
+            relation ? relationTints[relation] :
+              issueIds.has(r.id) ? ISSUE_COLOR : PIPE_COLOR;
         if (color === r.color || !r.mesh.instanceColor) continue;
         r.color = color;
         c.set(color);
@@ -333,55 +356,22 @@ export default function Scene(props: Props) {
       }
     };
     s.fit = (kind) => {
-      let box = new T.Box3();
+      const box = new T.Box3();
       if (kind === "focus") {
         const item = s.items.get(latest.current.selected);
         if (!item) return;
-        const p = (item.mesh.geometry as T.BoxGeometry).parameters,
-          half = new T.Vector3(p.width, p.height, p.depth).multiplyScalar(0.5);
-        box.set(
-          item.mesh.position.clone().sub(half),
-          item.mesh.position.clone().add(half),
-        );
-      } else {
+        box.copy(itemBounds(item));
+      } else if (kind === "initial") {
         box.setFromObject(hold);
         box.union(new T.Box3().setFromObject(cargo));
         if (s.ship && s.ship.visible)
           box.union(new T.Box3().setFromObject(s.ship));
+      } else {
+        for (const item of s.items.values()) box.union(itemBounds(item));
+        if (box.isEmpty()) box.setFromObject(hold);
       }
       if (box.isEmpty()) return;
-      const center = box.getCenter(new T.Vector3()),
-        size = box.getSize(new T.Vector3()),
-        half = size.clone().multiplyScalar(0.5);
-      const direction = (
-        kind === "top"
-          ? new T.Vector3(0, 1, 0.0001)
-          : kind === "side"
-            ? new T.Vector3(0, 0, 1)
-            : new T.Vector3(0.83, 0.95, 1.05)
-      ).normalize();
-      const horizontal = new T.Vector3()
-        .crossVectors(new T.Vector3(0, 1, 0), direction)
-        .normalize();
-      if (horizontal.lengthSq() < 0.1) horizontal.set(1, 0, 0);
-      const vertical = new T.Vector3()
-        .crossVectors(direction, horizontal)
-        .normalize();
-      const project = (v: T.Vector3) =>
-        Math.abs(v.x) * half.x +
-        Math.abs(v.y) * half.y +
-        Math.abs(v.z) * half.z;
-      const tv = Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
-        th = tv * Math.max(camera.aspect, 0.01),
-        distance =
-          (Math.max(project(vertical) / tv, project(horizontal) / th) +
-            project(direction)) *
-            1.18 +
-          0.1;
-      camera.position.copy(center).addScaledVector(direction, distance);
-      camera.near = Math.max(0.01, distance / 10000);
-      camera.far = Math.max(100, distance + size.length() * 4);
-      camera.updateProjectionMatrix();
+      const { center, distance } = frameCargo(camera, box, kind === "initial" ? "fit" : kind);
       controls.target.copy(center);
       controls.maxDistance = Math.max(100, distance * 8);
       controls.update();
@@ -570,14 +560,17 @@ export default function Scene(props: Props) {
         p.y_mm / 1000 + dy / 2 - W / 2,
       );
       const m = item.mesh.material as T.MeshStandardMaterial;
+      const relation = relationFor(props.relations, u.id);
       m.color.set(
         u.id === props.selected
-          ? 0x9ed7bb
-          : props.issueIds.has(u.id)
-            ? 0xc76b5a
-            : u.kind === "BAR_BUNDLE"
-              ? 0x3a887c
-              : 0xc69b56,
+          ? SELECTED_COLOR
+          : relation
+            ? relationTints[relation]
+            : props.issueIds.has(u.id)
+              ? ISSUE_COLOR
+              : u.kind === "BAR_BUNDLE"
+                ? 0x3a887c
+                : 0xc69b56,
       );
       m.emissive.set(u.id === props.selected ? 0x234f39 : 0);
     }
@@ -589,9 +582,9 @@ export default function Scene(props: Props) {
       }
     s.restyle();
     s.tint();
-    if (changedContext) s.fit("fit");
+    if (changedContext) s.fit("initial");
     else s.render();
-  }, [props.plan, props.selected, props.issueIds]);
+  }, [props.plan, props.selected, props.issueIds, props.relations]);
   // Cargo view (D4): rebuilds only the s.pack group. Never touches the renderer, scene, GLB, camera or selection.
   // It reruns for a new view / packing / plan units+placements, and for a new selection only while budget-capped.
   useEffect(() => {
@@ -647,6 +640,7 @@ export default function Scene(props: Props) {
     s.packModes = build.modes;
     s.packInfo = build.info;
     s.restyle();
+    s.tint();
     s.render();
     latest.current.onPackingInfo?.(build.info);
   }, [
@@ -721,7 +715,7 @@ export default function Scene(props: Props) {
           });
         }
         latest.current.onAssetStatus("Mô hình minh họa đã tải.");
-        if (s.interaction === interactionAtRequest) s.fit("fit");
+        if (s.interaction === interactionAtRequest) s.fit("initial");
         else s.render();
       },
       undefined,
@@ -774,8 +768,8 @@ export default function Scene(props: Props) {
   }, [props.shipVisible, props.ghost]);
   useEffect(() => {
     const s = state.current;
-    if (s) {
-      if (props.cameraCommand.serial) s.interaction++;
+    if (s && props.cameraCommand.serial) {
+      s.interaction++;
       s.fit(props.cameraCommand.kind);
     }
   }, [props.cameraCommand]);

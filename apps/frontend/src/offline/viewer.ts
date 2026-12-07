@@ -6,15 +6,22 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { components } from "../api/generated/api";
+import { frameCargo } from "../viewer-3d/cargoCamera";
+import {
+  columnTops, layerOptions, relationColors, relationFor, supportRelations, visibleIds,
+  type InspectPlacement,
+} from "../viewer-3d/inspection";
 
 type Report = components["schemas"]["PlanReport"];
 type Unit = Report["units"][number];
 type OfflineData = { report: Report; sequence: { order: string[]; problem: string | null } };
-type Box = { unit: Unit; x: number; y: number; z: number; width: number; depth: number; height: number };
+type Box = { unit: Unit; placement: InspectPlacement; x: number; y: number; z: number; width: number; depth: number; height: number };
+type Relations = ReturnType<typeof supportRelations>;
+type Frame = "top" | "side" | "end" | "fit" | "focus";
 type View = {
   kind: "webgl" | "svg";
-  draw: (count: number, selected: string | null) => void;
-  fit: (box?: Box) => void;
+  draw: (boxes: Box[], selected: string | null, relations: Relations) => void;
+  frame: (kind: Frame, boxes: Box[]) => void;
   destroy: () => void;
 };
 
@@ -44,6 +51,8 @@ body { margin: 0; }
 #cargo-scene g[role=button]:focus-visible rect { stroke: #0077ad; stroke-width: 3px; vector-effect: non-scaling-stroke; }
 #cargo-renderer-status, #cargo-step { font-weight: 650; }
 #cargo-sequence-problem { color: #8c361f; }
+#cargo-supports { color: ${relationColors.supports}; }
+#cargo-above { color: ${relationColors.above}; }
 dl.cargo-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 7px 16px; margin: 8px 0 0; }
 .cargo-fields dt { font-size: 12px; font-weight: 650; color: #426654; }
 .cargo-fields dd { margin: 0; overflow-wrap: anywhere; }
@@ -124,7 +133,7 @@ function bundleBox(unit: Unit): Box[] {
   const p = unit.placement;
   let [width, depth, height] = unit.dimensions_um.map((value) => value / 1000);
   if (Math.abs(p.yaw_deg % 180) === 90) [width, depth] = [depth, width];
-  return [{ unit, x: p.x_mm, y: p.y_mm, z: p.z_mm, width, depth, height }];
+  return [{ unit, placement: { ...p, unit_id: unit.id }, x: p.x_mm, y: p.y_mm, z: p.z_mm, width, depth, height }];
 }
 
 function colorFor(unit: Unit, flagged: Set<string>): number {
@@ -133,16 +142,24 @@ function colorFor(unit: Unit, flagged: Set<string>): number {
   return unit.kind === "BAR_BUNDLE" ? 0x3e8471 : 0x927f59;
 }
 
+function highlightFor(id: string, selected: string | null, relations: Relations): keyof typeof relationColors | "selected" | null {
+  if (id === selected) return "selected";
+  return relationFor(relations, id) ?? null;
+}
+
+const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
+const highlightColors = { ...relationColors, selected: hexColor(selectColor) };
+
 function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged: Set<string>, select: (id: string) => void): View {
   const svg = svgNode(host, "svg", { role: "group", "aria-label": "Mặt bằng hầm và ID từng bó" });
   const { length_mm: length, width_mm: width } = hold;
-  const margin = Math.max(200, Math.min(length, width) * 0.06);
   svgNode(svg, "rect", { width: length, height: width, fill: "#f5faf5", stroke: "#517b66", "stroke-width": 2, "vector-effect": "non-scaling-stroke" });
-  const drawOrder = boxes.map((box, index) => ({ box, index })).sort((a, b) => a.box.z - b.box.z);
-  const objects = drawOrder.map(({ box, index }) => {
+  const drawOrder = [...boxes].sort((a, b) => a.z - b.z);
+  const objects = drawOrder.map((box) => {
     const id = box.unit.id;
     const group = svgNode(svg, "g", { role: "button", tabindex: 0, "aria-label": `Chọn ${id}`, "data-unit": id });
-    svgNode(group, "rect", { x: box.x, y: box.y, width: box.width, height: box.depth, fill: `#${colorFor(box.unit, flagged).toString(16)}`, stroke: "#fff", "vector-effect": "non-scaling-stroke" });
+    const baseColor = hexColor(colorFor(box.unit, flagged));
+    const rect = svgNode(group, "rect", { x: box.x, y: box.y, width: box.width, height: box.depth, fill: baseColor, stroke: "#fff", "vector-effect": "non-scaling-stroke" });
     svgNode(group, "title").textContent = `${id} · ${box.unit.name}`;
     group.addEventListener("click", () => select(id));
     group.addEventListener("keydown", (event) => {
@@ -151,26 +168,33 @@ function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged:
         select(id);
       }
     });
-    return { group, box, index };
+    return { group, rect, box, baseColor };
   });
   const outline = svgNode(svg, "rect", { fill: "none", stroke: "#2378ad", "stroke-width": 3, "vector-effect": "non-scaling-stroke", "pointer-events": "none" });
-  const fit = (box?: Box) => {
-    const left = Math.min(0, box?.x ?? 0) - margin;
-    const top = Math.min(0, box?.y ?? 0) - margin;
-    const right = Math.max(length, box ? box.x + box.width : length) + margin;
-    const bottom = Math.max(width, box ? box.y + box.depth : width) + margin;
-    svg.setAttribute("viewBox", `${left} ${top} ${right - left} ${bottom - top}`);
-  };
-  fit();
   return {
-    kind: "svg", fit,
-    draw(count, selected) {
+    kind: "svg",
+    frame(kind, current) {
+      const left = current.length ? Math.min(...current.map((box) => box.x)) : 0;
+      const top = current.length ? Math.min(...current.map((box) => box.y)) : 0;
+      const right = current.length ? Math.max(...current.map((box) => box.x + box.width)) : length;
+      const bottom = current.length ? Math.max(...current.map((box) => box.y + box.depth)) : width;
+      const margin = Math.max(200, Math.min(right - left, bottom - top) * 0.06);
+      svg.setAttribute("viewBox", `${left - margin} ${top - margin} ${right - left + 2 * margin} ${bottom - top + 2 * margin}`);
+      svg.dataset.cameraView = kind;
+    },
+    draw(current, selected, relations) {
+      const tops = new Set(columnTops(current.map((box) => box.placement)).map((p) => p.unit_id));
       let selectedBox: Box | undefined;
-      for (const { group, box, index } of objects) {
-        const isSelected = box.unit.id === selected;
-        group.style.display = index < count ? "" : "none";
-        if (isSelected && index < count) selectedBox = box;
-        group.setAttribute("aria-pressed", String(isSelected));
+      for (const { group, rect, box, baseColor } of objects) {
+        const id = box.unit.id;
+        const visible = tops.has(id);
+        const highlight = visible ? highlightFor(id, selected, relations) : null;
+        group.style.display = visible ? "" : "none";
+        group.setAttribute("aria-pressed", String(highlight === "selected"));
+        if (highlight) group.dataset.relation = highlight;
+        else delete group.dataset.relation;
+        rect.setAttribute("fill", highlight ? highlightColors[highlight] : baseColor);
+        if (highlight === "selected") selectedBox = box;
       }
       outline.style.display = selectedBox ? "" : "none";
       if (selectedBox) {
@@ -218,43 +242,39 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
   cargo.frustumCulled = false;
   scene.add(cargo);
   const color = new Color();
-  const matrix = new Matrix4();
-  const boxIndices = new Map<string, number>();
   const holdBounds = new Box3(new Vector3(0, 0, 0), new Vector3(length, height, width));
-  const allBounds = holdBounds.clone();
   const boundsFor = (box: Box) => new Box3(
     new Vector3(box.x, box.z, box.y).multiplyScalar(0.001),
     new Vector3(box.x + box.width, box.z + box.height, box.y + box.depth).multiplyScalar(0.001),
   );
+  const matrices = new Map<Box, Matrix4>();
+  const cargoBounds = new Map<Box, Box3>();
   boxes.forEach((box, index) => {
     const bounds = boundsFor(box);
-    allBounds.union(bounds);
+    cargoBounds.set(box, bounds);
     const centre = bounds.getCenter(new Vector3());
     const size = bounds.getSize(new Vector3());
-    matrix.makeScale(size.x, size.y, size.z).setPosition(centre);
+    const matrix = new Matrix4().makeScale(size.x, size.y, size.z).setPosition(centre);
+    matrices.set(box, matrix);
     cargo.setMatrixAt(index, matrix);
-    cargo.setColorAt(index, color.setHex(colorFor(box.unit, flagged)));
-    boxIndices.set(box.unit.id, index);
   });
-  cargo.instanceMatrix.needsUpdate = true;
-  if (cargo.instanceColor) cargo.instanceColor.needsUpdate = true;
-  // Keep picking bounds valid while playback changes the rendered instance count.
+  // Build picking bounds once for every placement before compacting visible instances.
   cargo.computeBoundingSphere();
+  cargo.count = 0;
 
   const camera = new PerspectiveCamera(44, 1, 0.01, 100);
   const controls = new OrbitControls(camera, canvas);
-  const render = () => renderer.render(scene, camera);
-  const fit = (box?: Box) => {
-    const bounds = box ? boundsFor(box) : allBounds;
-    const centre = bounds.getCenter(new Vector3());
-    const radius = Math.max(0.1, bounds.getSize(new Vector3()).length() / 2);
-    const vertical = Math.tan(camera.fov * Math.PI / 360);
-    const distance = 1.15 * radius / (vertical * Math.min(1, camera.aspect));
-    camera.position.copy(centre).addScaledVector(new Vector3(1, 0.85, 1.15).normalize(), distance);
-    camera.near = Math.max(0.001, distance / 10000);
-    camera.far = Math.max(100, distance + allBounds.getSize(new Vector3()).length() * 6);
-    camera.updateProjectionMatrix();
-    controls.target.copy(centre);
+  const render = () => {
+    canvas.dataset.cameraPosition = JSON.stringify(camera.position.toArray());
+    canvas.dataset.cameraTarget = JSON.stringify(controls.target.toArray());
+    renderer.render(scene, camera);
+  };
+  const frameView = (kind: Frame, current: Box[]) => {
+    const bounds = current.length ? new Box3() : holdBounds;
+    for (const box of current) bounds.union(cargoBounds.get(box)!);
+    const { center } = frameCargo(camera, bounds, kind);
+    canvas.dataset.cameraView = kind;
+    controls.target.copy(center);
     controls.update();
     render();
   };
@@ -270,10 +290,10 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
-  fit();
   controls.addEventListener("change", render);
 
   const ray = new Raycaster();
+  let shown: Box[] = [];
   let pointerStart = new Vector2();
   canvas.addEventListener("pointerdown", (event) => { pointerStart = new Vector2(event.clientX, event.clientY); });
   canvas.addEventListener("pointerup", (event) => {
@@ -281,20 +301,34 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
     const rect = canvas.getBoundingClientRect();
     ray.setFromCamera(new Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2), camera);
     const hit = ray.intersectObject(cargo, false)[0]?.instanceId;
-    if (hit !== undefined) select(boxes[hit].unit.id);
+    if (hit !== undefined && shown[hit]) select(shown[hit].unit.id);
   });
   const contextLost = (event: Event) => { event.preventDefault(); onLost(); };
   canvas.addEventListener("webglcontextlost", contextLost);
 
-  let previous: number | undefined;
   return {
-    kind: "webgl", fit,
-    draw(count, selected) {
-      if (previous !== undefined) cargo.setColorAt(previous, color.setHex(colorFor(boxes[previous].unit, flagged)));
-      previous = selected === null ? undefined : boxIndices.get(selected);
-      if (previous !== undefined) cargo.setColorAt(previous, color.setHex(selectColor));
+    kind: "webgl",
+    frame: frameView,
+    draw(current, selected, relations) {
+      shown = current;
+      const highlights: [string, string][] = [];
+      for (const [index, box] of current.entries()) {
+        cargo.setMatrixAt(index, matrices.get(box)!);
+        const highlight = highlightFor(box.unit.id, selected, relations);
+        if (highlight) {
+          const hex = highlightColors[highlight];
+          cargo.setColorAt(index, color.set(hex));
+          highlights.push([box.unit.id, hex]);
+        } else {
+          cargo.setColorAt(index, color.setHex(colorFor(box.unit, flagged)));
+        }
+      }
+      cargo.instanceMatrix.needsUpdate = true;
       if (cargo.instanceColor) cargo.instanceColor.needsUpdate = true;
-      cargo.count = count;
+      cargo.count = current.length;
+      canvas.dataset.highlightColors = JSON.stringify(Object.fromEntries(highlights));
+      if (selected !== null && current.some((box) => box.unit.id === selected)) canvas.dataset.selectedUnit = selected;
+      else delete canvas.dataset.selectedUnit;
       render();
     },
     destroy() {
@@ -437,15 +471,23 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   add(panel, "p", "Dựa trên vị trí cuối và quan hệ đỡ. Chưa kiểm thao tác xếp dỡ thực tế, tải sàn, tải chồng, chằng buộc, ổn định và sức bền.");
   const flagged = new Set(report.issues.items.flatMap((issue) => issue.unit_ids));
   const units = new Map(report.units.map((unit) => [unit.id, unit]));
-  const byId = new Map(report.units.flatMap(bundleBox).map((box) => [box.unit.id, box]));
-  const orderValid = sequence.order.length === byId.size && new Set(sequence.order).size === byId.size
+  const placedBoxes = report.units.flatMap(bundleBox);
+  const byId = new Map(placedBoxes.map((box) => [box.unit.id, box]));
+  const orderValid = sequence.order.length === placedBoxes.length && new Set(sequence.order).size === byId.size
+    && placedBoxes.length === byId.size
     && sequence.order.every((id) => byId.has(id));
   const problem = sequence.problem ?? (!orderValid ? "Dữ liệu các bước không khớp các bó đã xếp." : null);
   const boxes = problem ? [...byId.values()] : sequence.order.map((id) => byId.get(id)!);
+  const placements = placedBoxes.map((box) => box.placement);
+  const layers = layerOptions(placements);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let motionOverride: boolean | null = null;
   let step: number | null = null;
+  let maxLayer: number | null = null;
   let selected: string | null = null;
+  let lastSelected: string | null = null;
+  let relations = supportRelations(placements, null);
+  let current = boxes;
   let playing = false;
   let speed = 1;
   let timer: number | undefined;
@@ -456,14 +498,36 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   viewActions.className = "cargo-actions";
   const three = button(viewActions, "3D", () => useRenderer("webgl"));
   const plane = button(viewActions, "Mặt bằng", () => useRenderer("svg"));
-  button(viewActions, "Vừa khung", () => view?.fit());
+  const cameraButton = (kind: Frame, name: string) => {
+    const control = button(viewActions, name, () => view?.frame(kind, current));
+    control.dataset.view = kind;
+    return control;
+  };
+  cameraButton("top", "Nhìn trên");
+  const side = cameraButton("side", "Nhìn mạn");
+  const end = cameraButton("end", "Nhìn đầu hầm");
+  cameraButton("fit", "Vừa khung");
+  if (layers.length > 1) {
+    const layerLabel = add(viewActions, "label", "Lọc tầng (0 là sàn, tương ứng tầng 1 trong bảng)");
+    const layerPicker = add(layerLabel, "select");
+    layerPicker.id = "cargo-layer";
+    add(layerPicker, "option", "Tất cả").value = "";
+    for (const layer of layers) add(layerPicker, "option", `Đến tầng ${layer}`).value = String(layer);
+    layerPicker.addEventListener("change", () => {
+      maxLayer = layerPicker.value === "" ? null : Number(layerPicker.value);
+      draw();
+    });
+  }
   const rendererStatus = add(panel, "p");
   rendererStatus.id = "cargo-renderer-status";
   rendererStatus.setAttribute("role", "status");
   const atStep = add(panel, "p");
   atStep.id = "cargo-step";
   atStep.setAttribute("aria-live", "polite");
-  if (problem) add(panel, "p", `${problem} Đang hiển thị toàn bộ phương án.`).id = "cargo-sequence-problem";
+  const visibleCount = add(panel, "p");
+  visibleCount.id = "cargo-visible-count";
+  const sequenceProblem = problem ? add(panel, "p") : null;
+  if (sequenceProblem) sequenceProblem.id = "cargo-sequence-problem";
   const actions = add(panel, "div");
   actions.className = "cargo-actions";
   actions.hidden = !!problem || boxes.length === 0;
@@ -505,9 +569,21 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   scene.id = "cargo-scene";
   const legend = add(panel, "p", "Hình khối bao · Đỏ: lỗi Cargo · Vàng: cảnh báo chỉ khối bao · Xanh dương: bó đang chọn");
   legend.className = "cargo-label";
+  const relationLegend = add(panel, "p");
+  relationLegend.className = "cargo-label";
+  add(relationLegend, "span", "Xanh đậm · bó đỡ trực tiếp").style.color = relationColors.supports;
+  relationLegend.append(" · ");
+  add(relationLegend, "span", "Nâu · bó phía trên cần nhấc trước").style.color = relationColors.above;
   const selection = add(panel, "p");
   selection.id = "cargo-selection";
   selection.setAttribute("aria-live", "polite");
+  const relationStatus = add(panel, "p");
+  relationStatus.id = "cargo-relations-status";
+  relationStatus.setAttribute("aria-live", "polite");
+  const supports = add(panel, "p");
+  supports.id = "cargo-supports";
+  const above = add(panel, "p");
+  above.id = "cargo-above";
 
   function stop(): void {
     window.clearTimeout(timer);
@@ -541,13 +617,19 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     selected = id;
     seek(null);
     const box = byId.get(id);
-    if (box) view?.fit(box);
+    if (box && current.includes(box)) view?.frame("focus", [box]);
     scene.scrollIntoView({ block: "nearest" });
   }
 
   function draw(): void {
-    const count = step ?? boxes.length;
     const unit = selected !== null ? units.get(selected) : undefined;
+    const prefix = step === null ? null : new Set(sequence.order.slice(0, step));
+    const ids = visibleIds(placements, maxLayer, prefix);
+    current = boxes.filter((box) => ids.has(box.unit.id));
+    if (selected !== lastSelected) {
+      lastSelected = selected;
+      relations = supportRelations(placements, selected, report.issues.items, report.issues.issues_truncated);
+    }
     const reducedMotion = motionOverride ?? motion.matches;
     motionPicker.checked = reducedMotion;
     speedPicker.disabled = reducedMotion;
@@ -555,13 +637,23 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     play.textContent = playing ? "Tạm dừng" : "Phát";
     atStep.setAttribute("aria-live", playing ? "off" : "polite");
     atStep.textContent = step === null ? `Toàn bộ phương án · ${boxes.length} bó` : `Bước ${step}/${boxes.length}${step ? ` · ${boxes[step - 1].unit.id}` : ""}`;
+    if (sequenceProblem) {
+      sequenceProblem.textContent = `${problem} ${maxLayer === null ? "Đang hiển thị toàn bộ phương án." : "Đang hiển thị phương án theo bộ lọc tầng."}`;
+    }
     first.disabled = step === 0;
     previous.disabled = step === null || step === 0;
     next.disabled = step === boxes.length;
     all.disabled = step === null;
     selection.textContent = unit ? `${unit.id} · ${unit.name} · ${unitStatus[unit.status]}` : "";
-    scene.dataset.visibleCount = String(count);
-    view?.draw(count, selected);
+    const placedSelected = selected !== null && byId.has(selected);
+    relationStatus.hidden = !unit || relations.known;
+    relationStatus.textContent = relationStatus.hidden ? "" : "Quan hệ đỡ chưa xác định được.";
+    supports.hidden = above.hidden = !placedSelected || !relations.known;
+    supports.textContent = supports.hidden ? "" : `Bó đỡ trực tiếp · ${[...relations.supports].join(", ") || "Không có"}`;
+    above.textContent = above.hidden ? "" : `Bó phía trên cần nhấc trước · ${[...relations.above].join(", ") || "Không có"}`;
+    scene.dataset.visibleCount = String(current.length);
+    visibleCount.textContent = `Đang hiện ${current.length}/${boxes.length} bó`;
+    view?.draw(current, selected, relations);
   }
 
   function useRenderer(kind: View["kind"], message?: string): void {
@@ -576,11 +668,12 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
       }
     }
     view ??= svgView(scene, hold, boxes, flagged, pick);
-    if (selected !== null && byId.has(selected)) view.fit(byId.get(selected));
+    side.disabled = end.disabled = view.kind === "svg";
     three.setAttribute("aria-pressed", String(view.kind === "webgl"));
     plane.setAttribute("aria-pressed", String(view.kind === "svg"));
     rendererStatus.textContent = message ?? (view.kind === "webgl" ? "Kéo để xoay · Cuộn hoặc chụm để thu phóng" : "Mặt bằng 2D · Chọn bó để xem ID");
     draw();
+    view.frame("fit", current);
     if (ready) document.documentElement.dataset.renderer = view.kind;
   }
 
