@@ -80,6 +80,10 @@
     "SCST-M5B": {
       "path": "docs/specs/SCST_M5B.md",
       "heading": "## M5b acceptance"
+    },
+    "SCST-3D-G2": {
+      "path": "docs/specs/SCST_3D_G2.md",
+      "heading": "## Tiêu chí nghiệm thu theo mốc"
     }
   }
 }

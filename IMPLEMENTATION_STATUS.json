@@ -2,9 +2,11 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "overallStatus": "M3A_M5A_M5B_MVP_COMPLETE_TECHNICAL_OWNER_TRIAL_AND_BUSINESS_ACCEPTANCE_PENDING",
-  "currentPhase": "FREEZE",
+  "currentPhase": "BUILD",
   "completedCapabilities": [],
-  "activeWorkOrders": [],
+  "activeWorkOrders": [
+    "docs/work_orders/SCST_3D_G2.md"
+  ],
   "knownLimitations": [
     "PIPE-LIST actual31group/1076bundle source integration technically verified; source mass/dimensions calculated/provisional.16bundles need envelope verification; measuredhold/business/operational acceptance pending.",
     "Raw drafts/history/baseline/comparison remain in browser tab until explicit immutable SQLite Plan snapshot save. Baseline/comparison do not persist through reload; select saved A again. Latest100 snapshots listed, no overwrite/delete. M5a manual backup export and replace-all restore (verified, pre-restore backup, rollback); no scheduled backup, encryption or merge restore.",
@@ -100,9 +102,13 @@
     "docs/specs/SCST_M5B.md",
     "docs/work_orders/SCST_M5B.md",
     "docs/reviews/SCST_M5B_EVIDENCE/worker-return.md",
-    "docs/reviews/SCST_M5B_REVIEW.md"
+    "docs/reviews/SCST_M5B_REVIEW.md",
+    "docs/specs/SCST_3D_G2.md",
+    "docs/work_orders/SCST_3D_G2.md",
+    "docs/reviews/SCST_3D_G1_EVIDENCE/PACKAGING_EVIDENCE.json",
+    "docs/reviews/SCST_3D_G2_EVIDENCE/pre-dispatch.json"
   ],
-  "updatedAt": "2026-11-05",
+  "updatedAt": "2026-12-07",
   "x_verifiedMilestones": [
     {
       "id": "M1",
@@ -243,5 +249,5 @@
     "nextSpecification": "CVF-DEV for evidenced gaps",
     "continuationReview": "docs/reviews/SCST_CVF_DEV_APPLICATION_RECONCILIATION.md"
   },
-  "activeTranche": "M5B"
+  "activeTranche": "G2"
 }

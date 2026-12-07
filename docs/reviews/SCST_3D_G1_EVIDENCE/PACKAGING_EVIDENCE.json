@@ -1,0 +1,45 @@
+{
+  "status": "PASS_SYNTHETIC_PACKAGING_ONLY",
+  "chrome": "158.0.8127.108",
+  "vite": "6.4.5",
+  "three": "0.187.0",
+  "bundleInputs": [
+    "D:/UNG DUNG AI/TOOL AI 2026/CVF-Workspace/Cargo_Stowage_Tool/apps/frontend/node_modules/three/build/three.core.js",
+    "D:/UNG DUNG AI/TOOL AI 2026/CVF-Workspace/Cargo_Stowage_Tool/apps/frontend/node_modules/three/build/three.module.js",
+    "D:\\UNG DUNG AI\\TOOL AI 2026\\CVF-Workspace\\Cargo_Stowage_Tool\\apps\\frontend\\scst-g1-vite-preview.js"
+  ],
+  "bundleExternalImports": 0,
+  "htmlBytes": 517468,
+  "htmlSha256": "30e6c704475655e67c23796ea688614126a49c8bb282de3f1d7564c5d73210b0",
+  "licenseSha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+  "tests": [
+    {
+      "mode": "webgl",
+      "viewportWidth": 1000,
+      "offline": true,
+      "attemptedExternalRequests": 0,
+      "pageErrors": 0,
+      "revision": "G1-SYNTHETIC-r1",
+      "placementCount": 2,
+      "hostileLabelRenderedAsText": true,
+      "storageEntries": [
+        0,
+        0
+      ]
+    },
+    {
+      "mode": "svg",
+      "viewportWidth": 390,
+      "offline": true,
+      "attemptedExternalRequests": 0,
+      "pageErrors": 0,
+      "revision": "G1-SYNTHETIC-r1",
+      "placementCount": 2,
+      "hostileLabelRenderedAsText": true,
+      "storageEntries": [
+        0,
+        0
+      ]
+    }
+  ]
+}

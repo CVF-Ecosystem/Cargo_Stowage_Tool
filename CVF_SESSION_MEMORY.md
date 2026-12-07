@@ -5,11 +5,13 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: FREEZE
-- Active phase: FREEZE
-- Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_M5B.md
+- Current mode: BUILD
+- Active phase: BUILD
+- Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md
 
 ## Current operator boundary
+
+G2 opened 07-12-2026 at 17:04 Asia/Saigon under signed B1. Build D1-D2 and return focused and regression evidence for independent review within the G2 budget. G3 HTML export and G4 closure stay separately owned. Existing M5b checkpoints continue, including M3b measured-hold, real cases and load data, M5c, M4 AI and owner business acceptance. See `docs/specs/SCST_3D_G2.md` and `docs/work_orders/SCST_3D_G2.md`.
 
 M5b closed 05-11-2026: root reviewed PR #8 with no repair round (docs/reviews/SCST_M5B_REVIEW.md) and merged it as 23a9395 under owner-delegated authority. Next: M5b closed technically: automatic local backup at startup and on demand is available. The MVP (multi-layer stacking plus manual and automatic backup/restore) is with the owner for trial and feedback. M3b needs owner hold measurements, real cases and stack-load data; the M5c installer is separate local work; M4 AI needs an owner decision (docs/SCST_M4_PROPOSAL.md).
 

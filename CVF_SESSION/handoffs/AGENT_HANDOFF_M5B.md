@@ -1,6 +1,6 @@
 # SCST — M5b automatic local backup
 
-Status: ACTIVE
+Status: SUPERSEDED
 
 ## Current State
 

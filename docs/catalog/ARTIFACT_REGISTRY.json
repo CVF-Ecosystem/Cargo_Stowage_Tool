@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
-  "updatedAt": "2026-11-01",
-  "claimBoundary": "SUP-01 technically verified with internal local user flow; business acceptance and full CVF adoption/live governance remain separate. No automatic SUP-02 or external action.",
+  "updatedAt": "2026-12-07",
+  "claimBoundary": "M5b technical closeout remains in the historical handoff. G2 playback is in BUILD. G1 evidence covers synthetic packaging only. Business acceptance and live governance evidence remain separate.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -63,9 +63,9 @@
     {
       "id": "continuity-initial-handoff",
       "family": "continuity",
-      "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_SUP_01.md",
+      "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_G2.md",
       "status": "ACTIVE",
-      "description": "Active SUP-01 FREEZE handoff; bounded order, root implementation review, no automatic successor."
+      "description": "Active G2 BUILD handoff, local scope and independent review route."
     },
     {
       "id": "truth-implementation-status",
@@ -178,6 +178,27 @@
       "path": "docs/project/SCST_CVF_DEVELOPMENT_ADOPTION.md",
       "status": "ACTIVE",
       "description": "CVF development adoption DESIGN and source matrix; DEV criteria unaccepted, evidence limits and owned remainder."
+    },
+    {
+      "id": "spec-3d-g2",
+      "family": "implementation_truth",
+      "path": "docs/specs/SCST_3D_G2.md",
+      "status": "ACTIVE",
+      "description": "Approved G2 playback specification and G1–G4 criteria."
+    },
+    {
+      "id": "order-3d-g2",
+      "family": "implementation_truth",
+      "path": "docs/work_orders/SCST_3D_G2.md",
+      "status": "ACTIVE",
+      "description": "Issued G2 work order and coverage decision."
+    },
+    {
+      "id": "evidence-3d-g1",
+      "family": "governed_artifact_family",
+      "path": "docs/reviews/SCST_3D_G1_EVIDENCE",
+      "status": "ACTIVE",
+      "description": "G1 synthetic packaging review evidence, local only."
     }
   ]
 }
