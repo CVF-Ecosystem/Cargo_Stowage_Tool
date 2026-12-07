@@ -1,6 +1,6 @@
 # Cargo G5 — work order
 
-Status: DISPATCH_READY
+Status: COMPLETE_PENDING_REVIEW
 dispatchKind: REWORK
 reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
 reviewerLocalRepairBasis: S1 and S2 change the visual selection design and floor numbering across the application and exported HTML.
@@ -74,71 +74,71 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét bản xuất và bằng chứng, xác định phần cần sửa hoặc chuyển review."
     }
   },
-  "phase": "DISPATCH",
+  "phase": "REVIEW",
   "action": {
-    "kind": "IMPLEMENT",
+    "kind": "REVIEW",
     "selected": [
       "G5-01",
       "G5-02",
       "G5-03",
       "G5-04"
     ],
-    "owner": "Codex Local Root Cargo",
+    "owner": "Claude independent reviewer",
     "output": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
     "budgetMinutes": 121,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 150 phút gồm sửa sau review.",
-    "next": "Claude rechecks S1–S3 before FREEZE."
+    "next": "Claude checks the regenerated evidence and repair commit before FREEZE."
   },
   "rows": [
     {
       "id": "G5-01",
       "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Worker checks passed; awaiting independent review by Claude.",
+      "gap": "G5 passed Claude review with S1–S3. Awaiting review of repair evidence.",
       "owner": "Claude independent reviewer",
       "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-          "sha256": "653a2739e983c59197fd8fda3962ce8ff6920bd032d04e8d01207b57816674d5"
+          "sha256": "d8b6e18d38f20e3d19d57f2069e594622d03c8f77edb673c4a30e5cba639c1bd"
         }
       ]
     },
     {
       "id": "G5-02",
       "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Worker checks passed; awaiting independent review by Claude.",
+      "gap": "G5 passed Claude review with S1–S3. Awaiting review of repair evidence.",
       "owner": "Claude independent reviewer",
       "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-          "sha256": "653a2739e983c59197fd8fda3962ce8ff6920bd032d04e8d01207b57816674d5"
+          "sha256": "d8b6e18d38f20e3d19d57f2069e594622d03c8f77edb673c4a30e5cba639c1bd"
         }
       ]
     },
     {
       "id": "G5-03",
       "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Worker checks passed; awaiting independent review by Claude.",
+      "gap": "G5 passed Claude review with S1–S3. Awaiting review of repair evidence.",
       "owner": "Claude independent reviewer",
       "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-          "sha256": "653a2739e983c59197fd8fda3962ce8ff6920bd032d04e8d01207b57816674d5"
+          "sha256": "d8b6e18d38f20e3d19d57f2069e594622d03c8f77edb673c4a30e5cba639c1bd"
         }
       ]
     },
     {
       "id": "G5-04",
       "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Worker checks passed; awaiting independent review by Claude.",
+      "gap": "G5 passed Claude review with S1–S3. Awaiting review of repair evidence.",
       "owner": "Claude independent reviewer",
       "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-          "sha256": "653a2739e983c59197fd8fda3962ce8ff6920bd032d04e8d01207b57816674d5"
+          "sha256": "d8b6e18d38f20e3d19d57f2069e594622d03c8f77edb673c4a30e5cba639c1bd"
         }
       ]
     }
@@ -146,7 +146,7 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "supportingWork": [],
   "conclusions": {
     "tranche": "PENDING",
-    "trancheSummary": "Claude accepted G5 with S1–S3. Repair and independent recheck are pending.",
+    "trancheSummary": "S1–S3 implemented and tested; Claude independent recheck pending.",
     "trancheEvidence": [],
     "product": "PENDING",
     "productSummary": "Owner acceptance, merge and public push remain separate decisions.",
