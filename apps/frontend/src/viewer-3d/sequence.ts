@@ -1,4 +1,4 @@
-import type { Evaluation, Placement, Plan } from "../features/model";
+import type { Placement, Plan } from "../features/model";
 
 type Sequence = { order: string[]; problem: string | null };
 const unavailable = (problem: string): Sequence => ({ order: [], problem });
@@ -12,8 +12,8 @@ function placementOrder(a: Placement, b: Placement): number {
 // layer. Sorting by layer therefore yields a topological order for a valid
 // snapshot. Verify each edge before exposing any steps, including old snapshots.
 export function deriveSequence(
-  plan: Plan,
-  issues: Evaluation["issues"],
+  plan: Pick<Plan, "placements">,
+  issues: ReadonlyArray<{ code: string }>,
   truncated?: boolean | null,
 ): Sequence {
   if (truncated) return unavailable("Danh sách cảnh báo chưa đầy đủ. Hãy xem toàn bộ phương án.");
