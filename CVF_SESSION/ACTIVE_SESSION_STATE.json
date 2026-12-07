@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "continuityContract": "cvf.downstreamContinuityContract@1.0.0",
   "projectName": "Cargo_Stowage_Tool",
-  "currentMode": "REVIEW",
-  "activePhase": "REVIEW",
+  "currentMode": "BUILD",
+  "activePhase": "BUILD",
   "phaseModel": [
     "INTAKE",
     "DESIGN",
@@ -14,9 +14,9 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md",
-  "nextAllowedMove": "Claude independently reviews G5 material commit e1b9228, the screenshots and the actual offline export. Local Root records the review disposition before FREEZE.",
+  "nextAllowedMove": "Implement the G5 review repairs and return the regenerated evidence to Claude.",
   "parkedOperatorCheckpoint": "Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
-  "activeRole": "REVIEWER",
+  "activeRole": "IMPLEMENTATION_WORKER",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f.",
   "updatedAt": "2026-12-08",

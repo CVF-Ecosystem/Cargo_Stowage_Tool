@@ -1,7 +1,17 @@
 # Cargo G5 — work order
 
-Status: COMPLETE_PENDING_REVIEW
-dispatchKind: INITIAL
+Status: DISPATCH_READY
+dispatchKind: REWORK
+reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
+reviewerLocalRepairBasis: S1 and S2 change the visual selection design and floor numbering across the application and exported HTML.
+unchangedObjective: YES
+unchangedDesign: NO
+unchangedPaths: YES
+unchangedAuthority: YES
+unchangedEffects: YES
+unchangedCommitOwner: YES
+evidenceDetermined: YES
+focusedVerification: Verify selection colors and missing support on both renderers of each delivery, then run the full regression suite.
 Owner: Local Root Cargo
 Risk: R2
 Base: 23a9649
@@ -9,6 +19,12 @@ Base: 23a9649
 ## Quyền và phạm vi
 
 B1, yêu cầu ngày 07/12 và SPEC docs/specs/SCST_3D_G5.md. BUILD trong apps/frontend/src, tests/browser và hồ sơ G5. Chỉ dùng DB tạm. Trần 150 phút cho SPEC, BUILD, kiểm và sửa sau review. Claude review độc lập. Kế thừa quyết định S3 trong WO G2: doctor 26/29, lệch public core, lock và activation thuộc bảo trì workspace. Portable pre-dispatch kiểm packet Cargo trước BUILD.
+
+## Sửa theo review G5 ngày 08/12
+
+LAW `4b83a2b`, review SHA-256 `16bd3d89a323d18627575183f06fc8ced1e8f937b36929c003807c989e82f64a`. Codex thực hiện S1–S3, N2, N3 trong trần còn lại; chỉ Claude kiểm độc lập sau khi có file xuất và ảnh mới. S3 dùng snapshot SUPPORT_MISSING trên DB tạm. Hướng dẫn, mã băm và thời gian ghi vào phần bổ sung worker-return.
+
+**G5-N1.** Việc từ chối bó đỡ cùng tầng là chủ ý. Backend tính tầng cần có bằng tầng cao nhất của các bó đỡ cộng một, bất kể thứ tự bản ghi. Sai chỉ số sinh `LAYER_INDEX_INVALID` (`services/backend/app/domain/rules/__init__.py:90–92`). Đây là kiểm riêng với kiểm cao độ mặt trên ở dòng 73–76. Ca `zero` trong `tests/backend/test_m3a_rules.py:180–187` đặt bó trên đúng cao độ nhưng khai cùng tầng với bó đỡ, kết quả là DRAFT có cảnh báo. Snapshot lỗi vẫn xem được; trình tự chỉ mở khi quan hệ đã kiểm hợp lệ.
 
 ## Checker Source Read-Ahead Block
 
@@ -46,7 +62,7 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "authority": {
     "path": "docs/specs/SCST_3D_G5.md",
     "heading": "## G5 acceptance",
-    "sha256": "26c276b9b97c8390e1c46e6663a9a668c0778a0dd2090b7bde94dbc14715b8bd"
+    "sha256": "884c2ab2379a32803c9ff0df23d51e7b07830251d890ea8520064940c1961301"
   },
   "milestone": {
     "id": "SCST-3D-G5",
@@ -58,20 +74,20 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét bản xuất và bằng chứng, xác định phần cần sửa hoặc chuyển review."
     }
   },
-  "phase": "REVIEW",
+  "phase": "DISPATCH",
   "action": {
-    "kind": "REVIEW",
+    "kind": "IMPLEMENT",
     "selected": [
       "G5-01",
       "G5-02",
       "G5-03",
       "G5-04"
     ],
-    "owner": "Claude independent reviewer",
+    "owner": "Codex Local Root Cargo",
     "output": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-    "budgetMinutes": 150,
+    "budgetMinutes": 121,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 150 phút gồm sửa sau review.",
-    "next": "Local Root records Claude review, repairs within the remaining budget, then considers FREEZE."
+    "next": "Claude rechecks S1–S3 before FREEZE."
   },
   "rows": [
     {

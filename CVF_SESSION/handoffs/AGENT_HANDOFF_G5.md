@@ -5,10 +5,10 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: REVIEW
-- Active phase: REVIEW
-- Active role: REVIEWER
-- Next allowed move: Claude independently reviews G5 material commit e1b9228, the screenshots and the actual offline export. Local Root records the review disposition before FREEZE.
+- Current mode: BUILD
+- Active phase: BUILD
+- Active role: IMPLEMENTATION_WORKER
+- Next allowed move: Implement the G5 review repairs and return the regenerated evidence to Claude.
 - Parked operator checkpoint: Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G5
 
