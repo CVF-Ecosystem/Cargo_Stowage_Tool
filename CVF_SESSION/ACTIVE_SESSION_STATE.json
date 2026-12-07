@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "continuityContract": "cvf.downstreamContinuityContract@1.0.0",
   "projectName": "Cargo_Stowage_Tool",
-  "currentMode": "REVIEW",
-  "activePhase": "REVIEW",
+  "currentMode": "FREEZE",
+  "activePhase": "FREEZE",
   "phaseModel": [
     "INTAKE",
     "DESIGN",
@@ -14,8 +14,8 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md",
-  "nextAllowedMove": "Claude verifies G3 review fixes at 8877f80 before G4 closure. Owner retains business acceptance.",
-  "parkedOperatorCheckpoint": "G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.",
+  "nextAllowedMove": "Await owner business acceptance, merge decision and public push decision. G is technically closed.",
+  "parkedOperatorCheckpoint": "Owner business acceptance, merge to main and push to PUBLIC Cargo remote. Prior measured-hold, M5c and M4 checkpoints remain.",
   "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "updatedAt": "2026-12-07",

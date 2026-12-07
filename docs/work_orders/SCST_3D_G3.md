@@ -1,6 +1,6 @@
 # SCST 3D — work order G3 bản HTML tương tác offline
 
-Status: COMPLETE_PENDING_REVIEW
+Status: CLOSED_TECHNICAL
 dispatchKind: INITIAL
 Owner: Local Root Cargo
 Risk: R2
@@ -75,13 +75,14 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "action": {
     "kind": "REVIEW",
     "selected": [
-      "G3-01"
+      "G3-01",
+      "G4-01"
     ],
     "owner": "Claude independent implementation reviewer",
-    "output": "docs/reviews/SCST_3D_G3_REVIEW.md",
+    "output": "docs/reviews/SCST_3D_G4_REVIEW.md",
     "budgetMinutes": 80,
     "stop": "Hoàn thành G3-01, chạm trần 80 phút từ 17:47, chạm trần tổng còn lại hoặc vượt quyền.",
-    "next": "Local Root records review findings and disposition. G4 requires separate authority."
+    "next": "Await owner business acceptance, merge decision and public push decision. G is technically closed."
   },
   "rows": [
     {
@@ -128,10 +129,10 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
     },
     {
       "id": "G3-01",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Claude accepted c8bf448 with S1/S2. Repairs at 8877f80 returned for verification before G4.",
-      "owner": "Claude independent implementation reviewer",
-      "destination": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Technical acceptance recorded by Local Root at G4.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G4_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
@@ -148,25 +149,39 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
         {
           "path": "docs/reviews/SCST_3D_G3_EVIDENCE/g3-390-scene.png",
           "sha256": "368dfc6e9cc7db27cfce15464008b102e5b30f35d20620bbcc808dd61baca157"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G4_REVIEW.md",
+          "sha256": "d5d77bea80820327e256ab97ca2f1ea171a323d20368ce59690b2bdc8a2f706d"
         }
       ]
     },
     {
       "id": "G4-01",
-      "state": "NOT_STARTED",
-      "gap": "Cần review độc lập đúng revision, hướng dẫn và disposition kỹ thuật.",
-      "owner": "Claude reviewer và Local Root",
-      "destination": "docs/work_orders/SCST_3D_G4.md",
-      "evidence": []
+      "state": "VERIFIED",
+      "gap": "Technical acceptance recorded by Local Root at G4.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G4_REVIEW.md",
+      "evidence": [
+        {
+          "path": "docs/reviews/SCST_3D_G4_REVIEW.md",
+          "sha256": "d5d77bea80820327e256ab97ca2f1ea171a323d20368ce59690b2bdc8a2f706d"
+        }
+      ]
     }
   ],
   "supportingWork": [],
   "conclusions": {
-    "tranche": "PENDING",
-    "trancheSummary": "G3 implementation and worker verification complete; independent review pending.",
-    "trancheEvidence": [],
+    "tranche": "COMPLETE",
+    "trancheSummary": "G3 and G4 accepted technically.",
+    "trancheEvidence": [
+      {
+        "path": "docs/reviews/SCST_3D_G4_REVIEW.md",
+        "sha256": "d5d77bea80820327e256ab97ca2f1ea171a323d20368ce59690b2bdc8a2f706d"
+      }
+    ],
     "product": "PENDING",
-    "productSummary": "G4 and owner business acceptance remain pending.",
+    "productSummary": "Owner business acceptance, merge to main and push to PUBLIC Cargo remote. Prior measured-hold, M5c and M4 checkpoints remain.",
     "acceptance": [],
     "owner": "Chủ dự án Cargo"
   }
@@ -176,3 +191,7 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
 ## Bàn giao worker
 
 Hồ sơ kỹ thuật và hướng dẫn ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Claude đã review c8bf448 đạt kèm S1/S2. Chờ kiểm lại sửa tại `8877f80` trước G4.
+
+## G4 — kết luận cuối
+
+G4 ĐẠT. Xem `docs/reviews/SCST_3D_G4_REVIEW.md`. Chủ dự án giữ quyền nghiệm thu nghiệp vụ, merge và push.

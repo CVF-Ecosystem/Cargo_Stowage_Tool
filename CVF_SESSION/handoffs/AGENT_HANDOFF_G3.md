@@ -5,11 +5,11 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: REVIEW
-- Active phase: REVIEW
+- Current mode: FREEZE
+- Active phase: FREEZE
 - Active role: SESSION_SYNC_STEWARD
-- Next allowed move: Claude verifies G3 review fixes at 8877f80 before G4 closure. Owner retains business acceptance.
-- Parked operator checkpoint: G4, owner business acceptance, G2 N1/N3 follow-up, and prior measured-hold, M5c and M4 checkpoints remain separately owned.
+- Next allowed move: Await owner business acceptance, merge decision and public push decision. G is technically closed.
+- Parked operator checkpoint: Owner business acceptance, merge to main and push to PUBLIC Cargo remote. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G3
 
 ## Intake, design and authority acknowledgment
@@ -31,3 +31,7 @@ Nộp HTML xuất thực tế, hai ảnh và báo cáo ở `docs/reviews/SCST_3D
 ## Bàn giao G3
 
 Commit thi công `c8bf448`. Kết quả và hướng dẫn cho chủ dự án ở `docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md`. Local Root chuyển sang SESSION_SYNC_STEWARD để bàn giao cho Claude review độc lập.
+
+## G4 — FREEZE
+
+G4 ĐẠT, WO G3 đóng kỹ thuật. Review: `docs/reviews/SCST_3D_G4_REVIEW.md`. Await owner business acceptance, merge decision and public push decision. G is technically closed.
