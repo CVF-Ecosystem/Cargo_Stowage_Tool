@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Viewer from "../viewer-3d/Viewer";
+import type { OpenedSnapshot } from "../viewer-3d/SequencePlayback";
 import ComparisonPanel from "./ComparisonPanel";
 import CargoRevisionPanel from "./CargoRevisionPanel";
 import { requestEvaluation, getVesselProfile, requestProfileCasePlan, profileBody, getPipeLibrary, previewPipeList, previewPlanner, previewCsv, saveSnapshot, listSnapshots, openSnapshot, listCargoRevisions, previewRevisionPlan, rebaseSnapshot, type CsvPreview, type SnapshotListItem, type RebaseResult, type CompareResult, type ProfileDetail, type PipeLibrary, type PlannerPreview, type PlannerAlgorithm, DEFAULT_PLANNER_ALGORITHM } from "../api/client";
@@ -167,6 +168,7 @@ export default function Workspace() {
   const [externalBaseline, setExternalBaseline] = useState<{token:number; plan:Plan; label:string; comparison:CompareResult} | null>(null);
   const [saveName, setSaveName] = useState("");
   const [savedId, setSavedId] = useState("");
+  const [openedSnapshot, setOpenedSnapshot] = useState<OpenedSnapshot | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [newUnit, setNewUnit] = useState({id:"",name:"",kind:"BAR_BUNDLE",requirement:"required",length:"",width:"",height:"",mass:""});
   const revision = useRef(0);
@@ -177,7 +179,7 @@ export default function Workspace() {
   const [error, setError] = useState("");
   const [history, setHistory] = useState<Plan[]>([]);
   const lock = useRef(false);
-  const changeDraft = (d: Draft) => { revision.current++; draftRef.current = d; setDraft(d); setAppliedReasons(null); setPlanner(null); };
+  const changeDraft = (d: Draft) => { revision.current++; draftRef.current = d; setDraft(d); setOpenedSnapshot(null); setAppliedReasons(null); setPlanner(null); };
   useEffect(() => {
     let live = true;
     requestEvaluation().then((data) => { if (live) { setResult(data); changeDraft(draftFrom(data.plan)); } }).catch(() => { if (live) setError("Không kết nối được backend. Thử lại."); });
@@ -312,13 +314,43 @@ export default function Workspace() {
     try {await saveSnapshot(snapshot,saveName); setSaved(await listSnapshots()); setRebaseInfo(null); setNotice("Đã lưu ảnh chụp đã kiểm; thay đổi mới trong tab chưa tự lưu.");} catch(e) {setError(e instanceof Error?e.message:"Không lưu được.");} finally {lock.current=false;setBusy(false);}
   };
   const doOpen = async () => {
-    if(stale || lock.current || !savedId) {setError("Chọn phương án và áp dụng bản nháp trước khi mở.");return;}
-    const before=revision.current;lock.current=true;setBusy(true);setError("");
-    try { const next=await openSnapshot(savedId); const p=await profileFor(next.plan, profile); if(before!==revision.current) {setError("Dữ liệu đổi trong lúc mở; phương án trước được giữ.");return;} setHistory(h=>[...h.slice(-19),structuredClone(plan)]);setProfile(p);setResult(next);changeDraft(draftFrom(next.plan));select(next.plan.units[0]?.id ?? "");setPreview(null);setRebaseInfo(null);setNotice("Đã mở và kiểm lại phương án đã lưu."); } catch(e) {setError(e instanceof Error?e.message:"Không mở được.");} finally {lock.current=false;setBusy(false);}
+    const item = saved.find((snapshot) => snapshot.id === savedId);
+    if (stale || lock.current || !item) { setError("Chọn phương án và áp dụng bản nháp trước khi mở."); return; }
+    const before = revision.current;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await openSnapshot(item.id);
+      const p = await profileFor(next.plan, profile);
+      if (before !== revision.current) { setError("Dữ liệu đổi trong lúc mở; phương án trước được giữ."); return; }
+      setHistory((h) => [...h.slice(-19), structuredClone(plan)]);
+      setProfile(p);
+      setResult(next);
+      changeDraft(draftFrom(next.plan));
+      setOpenedSnapshot({
+        id: item.id,
+        name: item.name,
+        schemaVersion: item.schema_version,
+        cargoRevision: planRevisionId(next.plan),
+        holdEstimated: next.plan.source === "MIXED_REFERENCE" && !!p && profileBody(p).hold.status === "ESTIMATED",
+        evaluation: next,
+        openSerial: before,
+      });
+      select(next.plan.units[0]?.id ?? "");
+      setPreview(null);
+      setRebaseInfo(null);
+      setNotice("Đã mở và kiểm lại phương án đã lưu.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không mở được.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   };
   const refreshSaved = () => { listSnapshots().then(items=>setSaved(items)).catch(()=>setError("Không thể đọc danh sách phương án local.")); };
   // After a backup restore: reload the saved-plan list (the selection may point at a removed item) and the vessel list; the open draft stays.
-  const afterRestore = () => { refreshSaved(); setSavedId(""); setReloadToken(t => t + 1); };
+  const afterRestore = () => { refreshSaved(); setSavedId(""); setOpenedSnapshot(null); setReloadToken(t => t + 1); };
   const doRebase = async () => {
     const item=saved.find(v=>v.id===savedId);
     if(stale || lock.current || !savedId || item?.recheck_status!=="NEEDS_RECHECK") {setError("Chọn phương án cần kiểm lại và áp dụng bản nháp trước khi tạo bản theo dữ liệu mới.");return;}
@@ -387,7 +419,7 @@ export default function Workspace() {
     <p>Khối lượng hiển thị làm tròn tối đa hai chữ số thập phân tấn; tính toán và lưu giữ độ chính xác gốc.</p>
     <div className="stats-row"><section className="stat"><span className="stat-label">KHỐI LƯỢNG MANIFEST</span><strong data-testid="manifest-mass">{tonnes(result.summary.manifest_mass_g)} tấn</strong></section><section className="stat"><span className="stat-label">ĐÃ XẾP / ĐƯỢC XẾP THÊM</span><strong data-testid="placed-mass">{tonnes(result.summary.placed_mass_g)} / {tonnes(plan.limits.voyage_cargo_limit_g - (plan.limits.cargo_onboard_g ?? 0))} tấn</strong></section><section className="stat"><span className="stat-label">TRẠNG THÁI</span><strong data-testid="status">{stale ? "STALE" : result.status}</strong><small>{result.summary.placed_count} đã xếp · {plan.units.length - result.summary.placed_count} chưa xếp</small></section></div>
     <ComparisonPanel plan={plan} stale={stale} busy={busy} lock={lock} revision={revision} setBusy={setBusy} saved={saved} select={select} restore={transition} external={externalBaseline} />
-    <div className="workspace-grid"><Viewer plan={plan} profile={profile} selected={selected} onSelect={select} issueIds={issues} packing={packingIndex} /><section className="editor-card" aria-label="Chỉnh bó hàng"><div className="panel-heading"><div><span className="eyebrow">ĐANG CHỌN</span><h2>{unit?.id ?? "Chưa chọn bó"}</h2>{unit && <p>{unit.name} · {dimensions(unit).map(formatCm).join(" × ")} cm{unit.source_ref?.dimension_warning ? " · Kích thước cần xác minh" : ""}</p>}{unit && pipeMode && <PackingInfo packing={unitPacking(unit)} groupId={unit.source_ref?.group_id ?? null} error={packingError} onOpenGroup={openGroup} />}</div></div><form onSubmit={submit}><p>Số hiển thị làm tròn đến kg/cm; chỉ trường bạn sửa mới được cập nhật.</p>
+    <div className="workspace-grid"><Viewer plan={plan} profile={profile} selected={selected} onSelect={select} issueIds={issues} packing={packingIndex} snapshot={openedSnapshot} /><section className="editor-card" aria-label="Chỉnh bó hàng"><div className="panel-heading"><div><span className="eyebrow">ĐANG CHỌN</span><h2>{unit?.id ?? "Chưa chọn bó"}</h2>{unit && <p>{unit.name} · {dimensions(unit).map(formatCm).join(" × ")} cm{unit.source_ref?.dimension_warning ? " · Kích thước cần xác minh" : ""}</p>}{unit && pipeMode && <PackingInfo packing={unitPacking(unit)} groupId={unit.source_ref?.group_id ?? null} error={packingError} onOpenGroup={openGroup} />}</div></div><form onSubmit={submit}><p>Số hiển thị làm tròn đến kg/cm; chỉ trường bạn sửa mới được cập nhật.</p>
       {unit && ud && <>{pipeMode && <><p>Dữ liệu nguồn cố định · khối lượng tính, chưa cân; kích thước và khối lượng hiển thị xấp xỉ.</p><label>Yêu cầu<select aria-label="Yêu cầu" value={ud.requirement} onChange={e=>editUnit("requirement",e.target.value)}><option value="required">Bắt buộc</option><option value="optional">Tùy chọn</option><option value="excluded">Loại trừ</option></select></label></>}{plan.contract_version === "scst.m2a.v1" && <><label>ID bó<input aria-label="ID bó" value={ud.id} onChange={e=>editUnit("id",e.target.value)} /></label><label>Tên bó<input aria-label="Tên bó" value={ud.name} onChange={e=>editUnit("name",e.target.value)} /></label><label>Loại bó<select aria-label="Loại bó" value={ud.kind} onChange={e=>editUnit("kind",e.target.value)}><option value="BAR_BUNDLE">Bó thép thanh</option><option value="PIPE_BUNDLE">Bó thép ống</option></select></label><label>Yêu cầu<select aria-label="Yêu cầu" value={ud.requirement} onChange={e=>editUnit("requirement",e.target.value)}><option value="required">Bắt buộc</option><option value="optional">Tùy chọn</option><option value="excluded">Loại trừ</option></select></label>{(["length","width","height"] as const).map(k=><label key={k}>{({length:"Dài",width:"Rộng",height:"Cao"})[k]} (cm)<input aria-label={`Kích thước ${k} (cm)`} inputMode="decimal" value={ud[k]} onChange={e=>editUnit(k,e.target.value)} /></label>)}</>}
       <label>Khối lượng bó (kg)<input aria-label="Khối lượng bó (kg)" readOnly={pipeMode} value={ud.mass} onChange={(e) => editUnit("mass",e.target.value)} /></label>
       {placement && <><label>Tọa độ X (cm)<input aria-label="Tọa độ X (cm)" inputMode="decimal" value={ud.x} onChange={(e) => editUnit("x",e.target.value)} /></label><label>Tọa độ Y (cm)<input aria-label="Tọa độ Y (cm)" inputMode="decimal" value={ud.y} onChange={(e) => editUnit("y",e.target.value)} /></label><label>Góc xoay<select aria-label="Góc xoay" value={ud.yaw} onChange={(e) => editUnit("yaw",e.target.value)}>{[0,90,180,270].map(v => <option key={v} value={v}>{v}°</option>)}</select></label></>}
@@ -403,6 +435,7 @@ export default function Workspace() {
     <section className="editor-card m2a-card"><h2>Nhập CSV UTF-8</h2><p>Định dạng trao đổi CSV dùng riêng mm và kg như header; mỗi dòng một bó, kg dùng dấu chấm tối đa 3 số lẻ. Ví dụ giả lập UTF-8:</p><pre>{"id,name,kind,requirement,length_mm,width_mm,height_mm,mass_kg\nB-001,Bo thep mau,BAR_BUNDLE,required,6000,900,650,2500.001"}</pre><textarea aria-label="Nội dung CSV" value={csvText} onChange={e=>{revision.current++;setCsvText(e.target.value);setPreview(null);}} /><label>Chọn tệp CSV<input type="file" accept=".csv,text/csv" aria-label="Chọn tệp CSV" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const before=++revision.current;try {if(file.size>1048576)throw new Error("Tệp vượt 1 MiB.");const bytes=await file.arrayBuffer();const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);if(before!==revision.current){setError("Dữ liệu đã đổi trong lúc đọc tệp; hãy chọn lại.");return;}setCsvText(text);setPreview(null);} catch {setError("Tệp phải là CSV UTF-8 tối đa 1 MiB.");}}}/></label><button className="button secondary" disabled={busy} onClick={()=>void previewImport()}>Kiểm CSV</button><button className="button secondary" disabled={busy || !preview?.valid} onClick={applyImport}>Áp dụng CSV</button>{preview && <div role="status">{preview.valid ? `Xem trước: ${preview.count} bó · ${tonnes(preview.total_mass_g)} tấn; áp dụng sẽ bỏ vị trí cũ.` : <ul>{preview.errors.map((e,i)=><li key={i}>Dòng {e.row} · {e.field}: {e.message}</li>)}</ul>}</div>}</section>
     <section className="editor-card m2a-card"><h2>Lưu và mở local</h2><p>Mỗi lần lưu tạo một ảnh chụp mới; danh sách hiển thị 100 bản gần nhất.</p><label>Tên phương án lưu<input aria-label="Tên phương án lưu" maxLength={100} value={saveName} onChange={e=>{revision.current++;setSaveName(e.target.value);}}/></label><button className="button secondary" disabled={busy} onClick={()=>void doSave()}>Lưu phương án</button><label>Phương án đã lưu<select aria-label="Phương án đã lưu" value={savedId} onChange={e=>{revision.current++;setSavedId(e.target.value);}}><option value="">Chọn phương án</option>{saved.map(v=><option key={v.id} value={v.id}>{v.name} · {savedTime(v.created_utc)}</option>)}</select></label><button className="button secondary" disabled={busy || !savedId} onClick={()=>void doOpen()}>Mở phương án</button>{savedId && <a className="button secondary" href={`#/report/${savedId}`} target="_blank" rel="noopener" aria-disabled={!savedId} onClick={e=>{ if(!savedId) e.preventDefault(); }}>Xuất báo cáo</a>}<button className="button secondary" disabled={busy || stale || selectedSaved?.recheck_status!=="NEEDS_RECHECK"} onClick={()=>void doRebase()}>Tạo bản theo dữ liệu mới</button>
       {selectedSaved && <p data-testid="saved-recheck">{recheckText(selectedSaved)}</p>}
+      {openedSnapshot ? <a className="text-button" href="#snapshot-sequence">Xem trình tự minh họa của bản đã mở</a> : <p>Mở phương án đã lưu để xem trình tự minh họa.</p>}
       {saved.length>0 && <ul className="saved-status" data-testid="saved-list" aria-label="Trạng thái dữ liệu hàng của các bản đã lưu">{saved.map(v=><li key={v.id} data-testid={`saved-item-${v.id}`} aria-current={v.id===savedId}><strong>{v.name}</strong> · {savedTime(v.created_utc)}{v.recheck_status!=="NOT_APPLICABLE" && <> · <span className={`recheck recheck-${v.recheck_status.toLowerCase()}`}>{recheckText(v)}</span></>}</li>)}</ul>}
       {rebaseInfo && <div data-testid="rebase-dropped" className="rebase-dropped"><strong>Bản theo dữ liệu mới từ «{rebaseInfo.name}»</strong> · {rebaseInfo.result.source_revision_id} → {rebaseInfo.result.target_revision_id}<br/>Giữ {rebaseInfo.result.kept_placement_count} vị trí; bỏ {rebaseInfo.result.dropped_placements.length} vị trí. Bó thêm {rebaseInfo.result.added_unit_ids.length}, bỏ {rebaseInfo.result.removed_unit_ids.length}, đổi {rebaseInfo.result.changed_unit_ids.length}.<RebaseDropped result={rebaseInfo.result} name={rebaseInfo.name}/></div>}</section>
     <BackupPanel busy={busy} lock={lock} setBusy={setBusy} onRestored={afterRestore} />
