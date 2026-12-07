@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getPlanReport, getVesselProfile, openSnapshot, type PlanReport, type ProfileDetail } from "../api/client";
+import { downloadOfflineReport } from "../offline/download";
 import Viewer from "../viewer-3d/Viewer";
 import { displayTime, type Evaluation } from "./model";
 import { getRevisionPacking, indexPacking, planRevisionId, type PackingIndex } from "./packing";
@@ -187,6 +188,8 @@ function PlanSvg({ report }: { report: Report }) {
 }
 
 export default function ReportPage({ id }: { id: string }) {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -305,6 +308,16 @@ export default function ReportPage({ id }: { id: string }) {
         <a className="button secondary" href={`/api/snapshots/${id}/report.xlsx`} download>
           Tải XLSX
         </a>
+        <button type="button" className="button secondary" disabled={exporting} onClick={async () => {
+          setExportError("");
+          setExporting(true);
+          try { await downloadOfflineReport(report); }
+          catch (e) { setExportError(errorText(e, "Không xuất được file HTML.")); }
+          finally { setExporting(false); }
+        }}>
+          {exporting ? "Đang tạo HTML…" : "Tải HTML tương tác"}
+        </button>
+        {exportError && <span role="alert">{exportError}</span>}
         <a className="button secondary" href="#/">
           Quay lại phương án
         </a>

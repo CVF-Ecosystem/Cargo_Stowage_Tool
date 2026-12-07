@@ -15,7 +15,8 @@
     "UI rounds detail to kg/cm and totals to tonnes2decimals; only explicitly edited fields change underlying exact data. Display rounding is not a geometry/mass tolerance. CSV exchange keeps header mm/kg.",
     "SUP-01, SUP-02A, SUP-02B and SUP-03 verified technically (merges 569c7ee, de2aeea, 164dce5): cargo revisions and recheck, generic vessel profiles with landmark/GLB-bounds verified transform and append-only user profiles, derived RECT/HEX packing with envelope fallback and three cargo views. Packing is DERIVED, not measured; OD-only revisions do not mark plans for recheck. Only one real vessel (VINAFCO268, hold ESTIMATED). Integration check before M2d is next; observations O2-O9 are owned follow-up.",
     "CVF development adoption is being prioritized at DESIGN: kit/local document receipts exist, automatic local pre-commit hook absent in current inspection; hosted CI and live agent-governance proof not established by this task. No full adoption claim.",
-    "M2d report export verified technically (merge 690fcc7): shared report model, stdlib XLSX and printable A4 page (PDF via browser print); owner confirmed the sample XLSX opens in Excel (05-11). Multi-layer reports add layer/support columns and the MULTI_LAYER notice."
+    "M2d report export verified technically (merge 690fcc7): shared report model, stdlib XLSX and printable A4 page (PDF via browser print); owner confirmed the sample XLSX opens in Excel (05-11). Multi-layer reports add layer/support columns and the MULTI_LAYER notice.",
+    "G2-01 saved snapshot playback passed independent technical review. G3/G4 passed independent technical review; owner business acceptance, merge and public push remain pending."
   ],
   "evidence": [
     "docs/project/PROJECT_STATUS.md",
@@ -100,9 +101,21 @@
     "docs/specs/SCST_M5B.md",
     "docs/work_orders/SCST_M5B.md",
     "docs/reviews/SCST_M5B_EVIDENCE/worker-return.md",
-    "docs/reviews/SCST_M5B_REVIEW.md"
+    "docs/reviews/SCST_M5B_REVIEW.md",
+    "docs/specs/SCST_3D_G2.md",
+    "docs/work_orders/SCST_3D_G2.md",
+    "docs/reviews/SCST_3D_G1_EVIDENCE/PACKAGING_EVIDENCE.json",
+    "docs/reviews/SCST_3D_G2_EVIDENCE/pre-dispatch.json",
+    "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
+    "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.json",
+    "docs/reviews/SCST_3D_G2_EVIDENCE/pre-commit.json",
+    "docs/reviews/SCST_3D_G2_REVIEW.md",
+    "docs/work_orders/SCST_3D_G3.md",
+    "docs/reviews/SCST_3D_G3_EVIDENCE/pre-dispatch.json",
+    "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
+    "docs/reviews/SCST_3D_G4_REVIEW.md"
   ],
-  "updatedAt": "2026-11-05",
+  "updatedAt": "2026-12-07",
   "x_verifiedMilestones": [
     {
       "id": "M1",
@@ -199,6 +212,12 @@
       "technicalStatus": "VERIFIED",
       "businessAcceptance": "NOT_APPLICABLE",
       "evidence": "docs/reviews/SCST_M5B_REVIEW.md"
+    },
+    {
+      "id": "SCST-3D-G2",
+      "technicalStatus": "VERIFIED",
+      "businessAcceptance": "PENDING",
+      "evidence": "docs/reviews/SCST_3D_G2_REVIEW.md"
     }
   ],
   "x_plannedSupplement": {
@@ -243,5 +262,5 @@
     "nextSpecification": "CVF-DEV for evidenced gaps",
     "continuationReview": "docs/reviews/SCST_CVF_DEV_APPLICATION_RECONCILIATION.md"
   },
-  "activeTranche": "M5B"
+  "activeTranche": "G3"
 }

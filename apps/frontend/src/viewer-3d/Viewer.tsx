@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ProfileDetail } from "../api/client";
 import { footprint, formatMetres, type Plan, type Placement } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import Scene from "./Scene";
+import SequencePlayback, { type OpenedSnapshot } from "./SequencePlayback";
+import { deriveSequence } from "./sequence";
 import {
   isWarnUnit,
   PIPE_BUDGET,
@@ -45,6 +47,7 @@ type Props = {
   onSelect: (id: string) => void;
   issueIds: Set<string>;
   packing?: PackingIndex | null;
+  snapshot?: OpenedSnapshot | null;
   captureSerial?: number;
   onCapture?: (dataUrl: string) => void;
   onWebglUnavailable?: () => void;
@@ -75,6 +78,21 @@ export default function Viewer(props: Props) {
     props.onWebglUnavailable?.();
   });
   const { plan, selected, onSelect, issueIds } = props;
+  const snapshot = props.snapshot && props.snapshot.evaluation.plan === plan ? props.snapshot : null;
+  const openSerial = snapshot?.openSerial;
+  const [playback, setPlayback] = useState<{ openSerial: number; step: number } | null>(null);
+  const sequence = useMemo(() => snapshot ? deriveSequence(
+    plan, snapshot.evaluation.issues, snapshot.evaluation.issues_truncated,
+  ) : null, [plan, snapshot]);
+  const step = playback && playback.openSerial === openSerial && !sequence?.problem ? playback.step : null;
+  const displayPlan = useMemo(() => {
+    if (!sequence || step === null) return plan;
+    const shown = new Set(sequence.order.slice(0, step));
+    return { ...plan, placements: plan.placements.filter((p) => shown.has(p.unit_id)) };
+  }, [plan, sequence, step]);
+  const seek = useCallback((next: number | null) => {
+    setPlayback(openSerial !== undefined && next !== null ? { openSerial, step: next } : null);
+  }, [openSerial]);
   const packing = props.packing ?? null;
   const pipePlan = plan.units.some((u) => u.source_ref?.group_id);
   const warnIds = new Set(
@@ -82,14 +100,27 @@ export default function Viewer(props: Props) {
   );
   const margin = 1100;
   const unitMap = new Map(plan.units.map((u) => [u.id, u]));
+  const locatedPlacement = sequence?.problem ? plan.placements.find((p) => p.unit_id === selected) : undefined;
+  const locatedUnit = locatedPlacement && unitMap.get(locatedPlacement.unit_id);
+  let viewLeft = -margin, viewTop = -margin;
+  let viewRight = plan.hold.length_mm + margin, viewBottom = plan.hold.width_mm + margin;
+  if (locatedPlacement && locatedUnit) {
+    const [w, h] = footprint(locatedUnit, locatedPlacement);
+    viewLeft = Math.min(viewLeft, locatedPlacement.x_mm - margin);
+    viewTop = Math.min(viewTop, locatedPlacement.y_mm - margin);
+    viewRight = Math.max(viewRight, locatedPlacement.x_mm + w + margin);
+    viewBottom = Math.max(viewBottom, locatedPlacement.y_mm + h + margin);
+  }
   // Placements with the same x, y and yaw form one column (multi-layer stacking). The overlay label shows its count.
   const columns = new Map<string, Placement[]>();
-  for (const p of plan.placements) {
+  for (const p of displayPlan.placements) {
     const k = `${p.x_mm}|${p.y_mm}|${p.yaw_deg}`;
     columns.set(k, [...(columns.get(k) ?? []), p]);
   }
   // Lower layers are drawn first so the top placement of a column is painted over them (stable for single-layer plans).
-  const drawOrder = [...plan.placements].sort((a, b) => a.z_mm - b.z_mm);
+  const drawOrder = [...displayPlan.placements].sort((a, b) => {
+    return Number(a === locatedPlacement) - Number(b === locatedPlacement) || a.z_mm - b.z_mm;
+  });
   const stackLabels = [...columns.entries()]
     .filter(([, items]) => items.length > 1)
     .map(([key, items]) => {
@@ -130,6 +161,22 @@ export default function Viewer(props: Props) {
           </button>
         </div>
       </div>
+      {snapshot && sequence && (
+        <SequencePlayback
+          key={snapshot.openSerial}
+          snapshot={snapshot}
+          order={sequence.order}
+          problem={sequence.problem}
+          step={step}
+          onStep={seek}
+          onLocate={(id) => {
+            onSelect(id);
+            if (view === "3d" && plan.placements.some((p) => p.unit_id === id)) {
+              setCameraCommand((c) => ({ kind: "focus", serial: c.serial + 1 }));
+            }
+          }}
+        />
+      )}
       <div className="viewport">
         <div className="viewport-label">
           <span className="dot" />
@@ -138,6 +185,7 @@ export default function Viewer(props: Props) {
         {view === "3d" ? (
           <Scene
             {...props}
+            plan={displayPlan}
             onFailure={failureRef.current}
             cameraCommand={cameraCommand}
             shipVisible={shipVisible}
@@ -150,7 +198,7 @@ export default function Viewer(props: Props) {
         ) : (
           <svg
             className="plan-svg"
-            viewBox={`${-margin} ${-margin} ${plan.hold.length_mm + 2 * margin} ${plan.hold.width_mm + 2 * margin}`}
+            viewBox={`${viewLeft} ${viewTop} ${viewRight - viewLeft} ${viewBottom - viewTop}`}
             role="img"
             aria-label="Mặt bằng hầm và ID từng bó"
           >
@@ -295,7 +343,7 @@ export default function Viewer(props: Props) {
               className="button secondary"
               disabled={
                 kind === "focus" &&
-                !plan.placements.some((p) => p.unit_id === selected)
+                !displayPlan.placements.some((p) => p.unit_id === selected)
               }
               onClick={() =>
                 setCameraCommand((c) => ({ kind, serial: c.serial + 1 }))

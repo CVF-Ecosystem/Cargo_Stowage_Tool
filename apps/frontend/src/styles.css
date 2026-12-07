@@ -1255,6 +1255,26 @@ tbody tr:hover {
 
 .viewer-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
 
+.sequence-panel {
+  border: 1px solid #dfe6d8;
+  border-radius: 6px;
+  margin: 0 16px 14px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+.sequence-panel h3 { margin: 0; font-size: 14px; }
+.sequence-panel p { margin: 6px 0; }
+.sequence-snapshot { font-size: 12px; }
+.sequence-step { font-weight: 600; }
+.sequence-actions, .sequence-issue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sequence-speed, .sequence-motion { display: flex; align-items: center; gap: 6px; }
+.sequence-speed select { width: auto; margin: 0; }
+.sequence-motion input { width: auto; height: auto; margin: 0; padding: 0; }
+.sequence-problem { color: #874230; }
+.sequence-issues { margin: 8px 0 0; padding-left: 20px; max-height: 12rem; overflow-y: auto; }
+.sequence-issues li + li { margin-top: 6px; }
+
 /* SUP-02A: cargo revisions panel and saved-plan recheck status */
 .cargo-revision-panel { overflow-wrap: anywhere; }
 .cargo-revision-panel h3 { margin: 18px 0 6px; font-size: 14px; }
