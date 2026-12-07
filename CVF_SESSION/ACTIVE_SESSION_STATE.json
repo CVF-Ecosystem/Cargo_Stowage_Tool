@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "continuityContract": "cvf.downstreamContinuityContract@1.0.0",
   "projectName": "Cargo_Stowage_Tool",
-  "currentMode": "FREEZE",
-  "activePhase": "FREEZE",
+  "currentMode": "BUILD",
+  "activePhase": "BUILD",
   "phaseModel": [
     "INTAKE",
     "DESIGN",
@@ -13,12 +13,12 @@
     "REVIEW",
     "FREEZE"
   ],
-  "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md",
-  "nextAllowedMove": "G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote.",
+  "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md",
+  "nextAllowedMove": "Implement G5 and return verified artifacts for independent Claude review.",
   "parkedOperatorCheckpoint": "Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
-  "activeRole": "SESSION_SYNC_STEWARD",
+  "activeRole": "IMPLEMENTATION_WORKER",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f.",
   "updatedAt": "2026-12-07",
-  "activeTranche": "G3"
+  "activeTranche": "G5"
 }

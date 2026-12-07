@@ -1,6 +1,6 @@
 # SCST 3D — G3 bản HTML tương tác offline
 
-Status: ACTIVE
+Status: HISTORICAL
 
 ## Current State
 
