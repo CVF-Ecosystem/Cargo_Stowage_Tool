@@ -1,6 +1,6 @@
 # SCST 3D — work order G2 phát lại minh họa
 
-Status: COMPLETE_PENDING_REVIEW
+Status: CLOSED_TECHNICAL
 dispatchKind: INITIAL
 Owner: Local Root Cargo
 Risk: R2
@@ -51,6 +51,10 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
 | terminal_completion_review | POST_MATERIAL | reviewer | REVIEW | docs/work_orders | BOUNDED_PATH_FAMILIES | commit-steward | MATERIAL_COMMIT | pre_commit |
 | continuity | CONTINUITY_COMMIT | session-sync-steward | CONTINUITY_COMMIT | CVF_SESSION; CVF_SESSION_MEMORY.md; IMPLEMENTATION_STATUS.json; docs/catalog | BOUNDED_PATH_FAMILIES | session-sync-steward | CONTINUITY_COMMIT | terminal_completion_review |
 | committed_range_closure | POST_MATERIAL_CLOSURE | commit-steward | POST_MATERIAL_CLOSURE | docs/work_orders; CVF_SESSION | BOUNDED_PATH_FAMILIES | commit-steward | CORRECTIVE_MATERIAL_COMMIT | continuity |
+
+## Technical disposition
+
+Local Root tiếp nhận [review độc lập G2](../reviews/SCST_3D_G2_REVIEW.md) trên mã `073e9a2b4206de4d7df12b9dd828bcfcd0b8dbaa`.
 
 ## Milestone coverage
 
@@ -104,8 +108,8 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
     },
     {
       "id": "G2-01",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Mã 073e9a2b4206de4d7df12b9dd828bcfcd0b8dbaa đã trả cùng hồi quy và hai ảnh. Đang chờ Claude review độc lập.",
+      "state": "VERIFIED",
+      "gap": "Claude review độc lập đạt trên đúng revision.",
       "owner": "Claude Local independent reviewer",
       "destination": "docs/reviews/SCST_3D_G2_REVIEW.md",
       "evidence": [
@@ -120,6 +124,10 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
         {
           "path": "docs/reviews/SCST_3D_G2_EVIDENCE/g2-390-invalid.png",
           "sha256": "827654b22dcbe6d870a46d4191cc6c69b854fa6a402bcf88acbeef4fc0557d97"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G2_REVIEW.md",
+          "sha256": "9d9abffb7bd2dc69a184952c5c1b977e86e8c32e3923f32497a3b6a8aba31fd9"
         }
       ]
     },
@@ -142,12 +150,12 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   ],
   "supportingWork": [],
   "conclusions": {
-    "tranche": "PENDING",
-    "trancheSummary": "G2 đã thi công và trả bằng chứng, đang chờ Claude review độc lập.",
+    "tranche": "COMPLETE",
+    "trancheSummary": "G2-01 đã được Claude review độc lập và Local Root tiếp nhận kỹ thuật.",
     "trancheEvidence": [
       {
-        "path": "docs/reviews/SCST_3D_G2_EVIDENCE/worker-return.md",
-        "sha256": "81a64b4a4f3541e1c2fb8dfbe0b398204d0f5e126cb7f50e564d5f5a03925dcf"
+        "path": "docs/reviews/SCST_3D_G2_REVIEW.md",
+        "sha256": "9d9abffb7bd2dc69a184952c5c1b977e86e8c32e3923f32497a3b6a8aba31fd9"
       }
     ],
     "product": "PENDING",

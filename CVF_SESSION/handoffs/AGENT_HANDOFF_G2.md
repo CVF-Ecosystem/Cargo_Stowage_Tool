@@ -1,6 +1,6 @@
 # SCST 3D — G2 phát lại minh họa
 
-Status: ACTIVE
+Status: SUPERSEDED
 
 ## Current State
 
@@ -33,3 +33,7 @@ Commit mã và bài kiểm `073e9a2b4206de4d7df12b9dd828bcfcd0b8dbaa`. Backend 9
 ## Remainder and return
 
 Claude kiểm đúng revision mã và trả quyết định tại `docs/reviews/SCST_3D_G2_REVIEW.md`. G3 và G4 theo thứ tự B1/B2 và cần phần ngân sách còn lại. Chủ dự án giữ nghiệm thu nghiệp vụ. M5b vẫn có kết luận kỹ thuật trong handoff tiền nhiệm.
+
+## G2 technical disposition
+
+G2-01 VERIFIED qua [review độc lập](../../docs/reviews/SCST_3D_G2_REVIEW.md). G3 kế nhiệm qua `CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md` từ 17:47.
