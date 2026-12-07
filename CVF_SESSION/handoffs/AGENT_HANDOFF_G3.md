@@ -8,8 +8,8 @@ Status: ACTIVE
 - Current mode: FREEZE
 - Active phase: FREEZE
 - Active role: SESSION_SYNC_STEWARD
-- Next allowed move: Await owner business acceptance, merge decision and public push decision. G is technically closed.
-- Parked operator checkpoint: Owner business acceptance, merge to main and push to PUBLIC Cargo remote. Prior measured-hold, M5c and M4 checkpoints remain.
+- Next allowed move: G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote.
+- Parked operator checkpoint: Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G3
 
 ## Intake, design and authority acknowledgment
@@ -34,4 +34,4 @@ Commit thi công `c8bf448`. Kết quả và hướng dẫn cho chủ dự án �
 
 ## G4 — FREEZE
 
-G4 ĐẠT, WO G3 đóng kỹ thuật. Review: `docs/reviews/SCST_3D_G4_REVIEW.md`. Await owner business acceptance, merge decision and public push decision. G is technically closed.
+G4 ĐẠT, WO G3 đóng kỹ thuật. Review: `docs/reviews/SCST_3D_G4_REVIEW.md`. On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote.

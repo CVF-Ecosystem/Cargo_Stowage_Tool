@@ -16,7 +16,7 @@
     "SUP-01, SUP-02A, SUP-02B and SUP-03 verified technically (merges 569c7ee, de2aeea, 164dce5): cargo revisions and recheck, generic vessel profiles with landmark/GLB-bounds verified transform and append-only user profiles, derived RECT/HEX packing with envelope fallback and three cargo views. Packing is DERIVED, not measured; OD-only revisions do not mark plans for recheck. Only one real vessel (VINAFCO268, hold ESTIMATED). Integration check before M2d is next; observations O2-O9 are owned follow-up.",
     "CVF development adoption is being prioritized at DESIGN: kit/local document receipts exist, automatic local pre-commit hook absent in current inspection; hosted CI and live agent-governance proof not established by this task. No full adoption claim.",
     "M2d report export verified technically (merge 690fcc7): shared report model, stdlib XLSX and printable A4 page (PDF via browser print); owner confirmed the sample XLSX opens in Excel (05-11). Multi-layer reports add layer/support columns and the MULTI_LAYER notice.",
-    "G2-01 saved snapshot playback passed independent technical review. G3/G4 passed independent technical review; owner business acceptance, merge and public push remain pending."
+    "G2-01 saved snapshot playback passed independent technical review. G3/G4 passed independent technical review. On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote."
   ],
   "evidence": [
     "docs/project/PROJECT_STATUS.md",
