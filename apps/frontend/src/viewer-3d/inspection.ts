@@ -9,7 +9,13 @@ export type InspectPlacement = {
   supported_by?: readonly string[] | null;
 };
 
-export const relationColors = { supports: "#005ea8", above: "#a43c00" } as const;
+export const relationColors = { supports: "#0057d9", above: "#cf1680" } as const;
+export const selectedColor = "#23212e";
+export const mutedColor = "#b9c1c5";
+
+export function layerLabel(layer: number): string {
+  return layer === 0 ? "Tầng 1 (sàn)" : `Đến tầng ${layer + 1}`;
+}
 
 export function layerOptions(placements: readonly InspectPlacement[]): number[] {
   return [...new Set(placements.map(p => p.layer))].sort((a, b) => a - b);
@@ -93,4 +99,12 @@ export function supportRelations(
 export function relationFor(relations: ReturnType<typeof supportRelations>, id: string) {
   if (relations.supports.has(id)) return "supports";
   if (relations.above.has(id)) return "above";
+}
+
+export const inspectionColors = { ...relationColors, selected: selectedColor, muted: mutedColor };
+
+export function highlightFor(id: string, selected: string | null, relations: ReturnType<typeof supportRelations>): keyof typeof inspectionColors | null {
+  if (!selected) return null;
+  if (id === selected) return "selected";
+  return relationFor(relations, id) ?? "muted";
 }

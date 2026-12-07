@@ -42,13 +42,14 @@ test("G5 application and actual offline export preserve layer, support and camer
   const viewer = online.getByRole("region", { name: "Mô hình chất xếp" });
   const filter = online.getByTestId("layer-filter");
   await expect(online.getByTestId("visible-count")).toContainText("15/15");
-  await filter.selectOption("0");
+  await filter.selectOption({ label: "Tầng 1 (sàn)" });
   await expect(online.getByTestId("visible-count")).toContainText("8/15");
+  await expect(filter.locator("option")).toContainText(["Tất cả", "Tầng 1 (sàn)", "Đến tầng 2", "Đến tầng 3"]);
   await expect.poll(async () => {
     const meshes = await position(online, '[data-testid="three-canvas"]', "data-meshes");
     return meshes.map((mesh: { id: string }) => mesh.id).sort();
   }).toEqual(bottom);
-  await filter.selectOption("all");
+  await filter.selectOption({ label: "Tất cả" });
   for (const [id, relation, related] of [["P04", "bundles-above", "P05"], ["B03", "direct-supports", "B02"]]) {
     await online.getByTestId(`unit-${id}`).getByRole("button").click();
     await expect(online.getByTestId(relation)).toContainText(related);
@@ -57,8 +58,15 @@ test("G5 application and actual offline export preserve layer, support and camer
       return meshes.find(mesh => mesh.id === related)?.relation;
     }).toBe(relation === "bundles-above" ? "above" : "supports");
     const meshes = await position(online, '[data-testid="three-canvas"]', "data-meshes") as {id: string; color: string}[];
-    expect(meshes.find(mesh => mesh.id === related)?.color).toBe(relation === "bundles-above" ? "#a43c00" : "#005ea8");
+    expect(meshes.find(mesh => mesh.id === related)?.color).toBe(relation === "bundles-above" ? "#cf1680" : "#0057d9");
   }
+  await online.getByTestId("unit-B02").getByRole("button").click();
+  await expect(online.getByTestId("direct-supports")).toContainText("B01");
+  await expect(online.getByTestId("bundles-above")).toContainText("B03");
+  await expect.poll(async () => {
+    const meshes = await position(online, '[data-testid="three-canvas"]', "data-meshes") as { id: string; color: string }[];
+    return ["B02", "B01", "B03", "B10"].map(id => meshes.find(m => m.id === id)?.color);
+  }).toEqual(["#23212e", "#0057d9", "#cf1680", "#b9c1c5"]);
   const appCanvas = '[data-testid="three-canvas"]';
   let last = await position(online, appCanvas, "data-camera-state");
   for (const label of ["Nhìn trên", "Nhìn mạn", "Nhìn đầu hầm"]) {
@@ -78,15 +86,26 @@ test("G5 application and actual offline export preserve layer, support and camer
   const svg = viewer.getByRole("img", { name: "Mặt bằng hầm và ID từng bó" });
   const ids = () => svg.locator('g[role="button"]').evaluateAll(nodes =>
     nodes.map(node => node.getAttribute("aria-label")!.replace("Chọn ", "")).sort());
-  expect(await ids()).toEqual(top);
-  await filter.selectOption("0");
-  expect(await ids()).toEqual(bottom);
+  await expect.poll(ids).toEqual(top);
+  await expect(svg.getByRole("button", { name: "Chọn B03" }).locator("rect")).toHaveAttribute("fill", "#cf1680");
+  await expect(svg.getByRole("button", { name: "Chọn B10" }).locator("rect")).toHaveAttribute("fill", "#b9c1c5");
+  await filter.selectOption({ label: "Đến tầng 2" });
+  await expect(svg.getByRole("button", { name: "Chọn B02" }).locator("rect")).toHaveAttribute("fill", "#23212e");
+  await filter.selectOption({ label: "Tầng 1 (sàn)" });
+  await expect(svg.getByRole("button", { name: "Chọn B01" }).locator("rect")).toHaveAttribute("fill", "#0057d9");
+  await expect.poll(ids).toEqual(bottom);
   const playback = online.getByTestId("sequence-panel");
   await playback.getByRole("button", { name: "Về đầu", exact: true }).click();
   await expect(online.getByTestId("visible-count")).toContainText("0/15");
+  await viewer.getByRole("button", { name: "3D", exact: true }).click();
+  await viewer.getByRole("button", { name: "Nhìn đầu hầm", exact: true }).click();
+  await expect.poll(async () => {
+    const camera = await position(online, appCanvas, "data-camera-state");
+    return camera.position.every(Number.isFinite) && camera.target.every(Number.isFinite);
+  }).toBe(true);
   for (let i = 0; i < 9; i++) await playback.getByRole("button", { name: "Bước sau", exact: true }).click();
   await expect(online.getByTestId("visible-count")).toContainText("8/15");
-  await filter.selectOption("all");
+  await filter.selectOption({ label: "Tất cả" });
   await expect(online.getByTestId("visible-count")).toContainText("9/15");
   await expect(online.getByTestId("sequence-step")).toContainText("9/15");
   await online.goto(`/#/report/${id}`);
@@ -104,7 +123,7 @@ test("G5 application and actual offline export preserve layer, support and camer
   await fallback.getByRole("button", { name: "Mở phương án", exact: true }).click();
   await expect(fallback.getByText("WebGL không khả dụng · đang dùng mặt bằng 2D")).toBeVisible();
   await expect(fallback.getByTestId("visible-count")).toContainText("15/15");
-  await fallback.getByTestId("layer-filter").selectOption("0");
+  await fallback.getByTestId("layer-filter").selectOption({ label: "Tầng 1 (sàn)" });
   await expect(fallback.getByTestId("visible-count")).toContainText("8/15");
   const fallbackIds = await fallback.getByRole("img", { name: "Mặt bằng hầm và ID từng bó" }).locator('g[role="button"]').evaluateAll(els => els.map(el => el.getAttribute("aria-label")!.replace("Chọn ", "")).sort());
   expect(fallbackIds).toEqual(bottom);
@@ -125,17 +144,27 @@ test("G5 application and actual offline export preserve layer, support and camer
     await expect(page.locator("html")).toHaveAttribute("data-renderer", webgl ? "webgl" : "svg");
     const layer = page.locator("#cargo-layer");
     await expect(page.locator("#cargo-visible-count")).toContainText("15/15");
-    await layer.selectOption("0");
+    await layer.selectOption({ label: "Tầng 1 (sàn)" });
     await expect(page.locator("#cargo-visible-count")).toContainText("8/15");
-    await layer.selectOption("");
+    await expect(layer.locator("option")).toContainText(["Tất cả", "Tầng 1 (sàn)", "Đến tầng 2", "Đến tầng 3"]);
+    await layer.selectOption({ label: "Tất cả" });
     await page.locator("summary").filter({ hasText: /^Danh sách hàng/ }).click();
     for (const [id, rel, related] of [["P04", "#cargo-above", "P05"], ["B03", "#cargo-supports", "B02"]]) {
       await page.getByRole("button", { name: `Chọn bó ${id}`, exact: true }).click();
       await expect(page.locator(rel)).toContainText(related);
       if (webgl) {
         const highlights = await position(page, "#cargo-scene canvas", "data-highlight-colors");
-        expect(highlights[related]).toBe(rel === "#cargo-above" ? "#a43c00" : "#005ea8");
+        expect(highlights[related]).toBe(rel === "#cargo-above" ? "#cf1680" : "#0057d9");
       }
+    }
+    await page.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
+    await expect(page.locator("#cargo-supports")).toContainText("B01");
+    await expect(page.locator("#cargo-above")).toContainText("B03");
+    if (webgl) {
+      await expect.poll(async () => {
+        const colors = await position(page, "#cargo-scene canvas", "data-highlight-colors");
+        return [colors.B02, colors.B01, colors.B03, colors.B10];
+      }).toEqual(["#23212e", "#0057d9", "#cf1680", "#b9c1c5"]);
     }
     if (webgl) {
       let prev = await position(page, "#cargo-scene canvas", "data-camera-position");
@@ -148,9 +177,14 @@ test("G5 application and actual offline export preserve layer, support and camer
       }
     } else {
       const visible = () => page.locator('#cargo-scene g[data-unit]:visible').evaluateAll(els => els.map(el => el.getAttribute("data-unit")).sort());
-      expect(await visible()).toEqual(top);
-      await layer.selectOption("0");
-      expect(await visible()).toEqual(bottom);
+      await expect.poll(visible).toEqual(top);
+      await expect(page.locator('#cargo-scene g[data-unit="B03"] rect')).toHaveAttribute("fill", "#cf1680");
+      await expect(page.locator('#cargo-scene g[data-unit="B10"] rect')).toHaveAttribute("fill", "#b9c1c5");
+      await layer.selectOption({ label: "Đến tầng 2" });
+      await expect(page.locator('#cargo-scene g[data-unit="B02"] rect')).toHaveAttribute("fill", "#23212e");
+      await layer.selectOption({ label: "Tầng 1 (sàn)" });
+      await expect.poll(visible).toEqual(bottom);
+      await expect(page.locator('#cargo-scene g[data-unit="B01"] rect')).toHaveAttribute("fill", "#0057d9");
     }
     await page.locator('[data-view="fit"]').click();
     await saveScreenshot(page, testInfo.outputPath(`offline-${webgl ? "webgl" : "svg"}-desktop.png`));
@@ -158,12 +192,21 @@ test("G5 application and actual offline export preserve layer, support and camer
     await page.locator('[data-view="fit"]').click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await saveScreenshot(page, testInfo.outputPath(`offline-${webgl ? "webgl" : "svg"}-390.png`));
-    await layer.selectOption("0");
+    await layer.selectOption({ label: "Tầng 1 (sàn)" });
     await page.getByRole("button", { name: "Về đầu", exact: true }).click();
     await expect(page.locator("#cargo-visible-count")).toContainText("0/15");
+    await page.locator('[data-view="top"]').click();
+    if (webgl) {
+      const eye = await position(page, "#cargo-scene canvas", "data-camera-position");
+      const target = await position(page, "#cargo-scene canvas", "data-camera-target");
+      assertAxis(eye, target, 1);
+    } else {
+      const viewBox = await page.locator("#cargo-scene svg").getAttribute("viewBox");
+      expect(viewBox!.split(" ").map(Number).every(Number.isFinite)).toBe(true);
+    }
     for (let i = 0; i < 9; i++) await page.getByRole("button", { name: "Bước sau", exact: true }).click();
     await expect(page.locator("#cargo-visible-count")).toContainText("8/15");
-    await layer.selectOption("");
+    await layer.selectOption({ label: "Tất cả" });
     await expect(page.locator("#cargo-visible-count")).toContainText("9/15");
     expect(requests).toEqual([]);
     expect(errors).toEqual([]);
@@ -178,6 +221,9 @@ test("G5 support graph traverses transitive dependents and fails closed for malf
   expect(chain.known).toBe(true);
   expect([...chain.above].sort()).toEqual(["B02", "B03"]);
   expect([...supportRelations(placements, "B03").supports]).toEqual(["B02"]);
+  const multiple = structuredClone(placements);
+  multiple.find(p => p.unit_id === "B03")!.supported_by = ["B02", "B01"];
+  expect([...supportRelations(multiple, "B03").supports].sort()).toEqual(["B01", "B02"]);
   const broken = (change: (items: typeof placements) => void) => {
     const copy = structuredClone(placements); change(copy);
     const result = supportRelations(copy, "B01");
@@ -214,4 +260,50 @@ test("G5 one placed layer has a count without a layer picker in both viewers", a
   await page.goto(pathToFileURL(path).href);
   await expect(page.locator("#cargo-visible-count")).toHaveText("Đang hiện 8/8 bó");
   await expect(page.locator("#cargo-layer")).toHaveCount(0);
+});
+
+
+test("G5 real missing support suppresses relationship colors in app and downloaded viewers", async ({ page, browser, request }, testInfo) => {
+  test.setTimeout(120_000);
+  const broken = structuredClone(plan);
+  broken.placements.find(p => p.unit_id === "B02")!.supported_by = ["MISSING"];
+  const response = await request.post("/api/snapshots", { data: { name: "G5 invalid support", plan: broken } });
+  expect(response.ok(), await response.text()).toBe(true);
+  const { id } = await response.json();
+  const saved = await request.get(`/api/snapshots/${id}`);
+  expect((await saved.json()).issues.map((i: {code: string}) => i.code)).toContain("SUPPORT_MISSING");
+  await page.goto("/?viewerDiagnostics=1");
+  await page.getByRole("combobox", { name: "Phương án đã lưu" }).selectOption(id);
+  await page.getByRole("button", { name: "Mở phương án", exact: true }).click();
+  await page.getByTestId("unit-B02").getByRole("button").click();
+  await expect(page.getByTestId("support-relations")).toContainText(/chưa xác định được/i);
+  await expect.poll(async () => (await position(page, '[data-testid="three-canvas"]', "data-meshes") as { color: string }[]).some(m => ["#0057d9", "#cf1680"].includes(m.color))).toBe(false);
+  await page.getByRole("region", { name: "Mô hình chất xếp" }).getByRole("button", { name: "Mặt bằng" }).click();
+  const appSvg = page.getByRole("img", { name: "Mặt bằng hầm và ID từng bó" });
+  await expect(appSvg.locator('[data-support-relation]')).toHaveCount(0);
+  expect(await appSvg.locator('g[role="button"] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")))).not.toEqual(expect.arrayContaining(["#0057d9"]));
+  expect(await appSvg.locator('g[role="button"] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")))).not.toEqual(expect.arrayContaining(["#cf1680"]));
+  await page.goto(`/#/report/${id}`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Tải HTML tương tác", exact: true }).click()]);
+  const path = testInfo.outputPath("invalid-support.html");
+  await download.saveAs(path);
+  for (const webgl of [true, false]) {
+    const context = await browser.newContext({ offline: true });
+    const offline = await context.newPage();
+    if (!webgl) await offline.addInitScript(noWebGL);
+    await offline.goto(pathToFileURL(path).href);
+    await expect(offline.locator("html")).toHaveAttribute("data-renderer", webgl ? "webgl" : "svg");
+    await offline.locator("summary").filter({ hasText: /^Danh sách hàng/ }).click();
+    await offline.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
+    await expect(offline.locator("#cargo-relations-status")).toContainText(/chưa xác định được/i);
+    if (webgl) {
+      await expect.poll(async () => Object.values(await position(offline, "#cargo-scene canvas", "data-highlight-colors")).some(c => ["#0057d9", "#cf1680"].includes(String(c)))).toBe(false);
+    } else {
+      await expect(offline.locator('#cargo-scene [data-relation="supports"], #cargo-scene [data-relation="above"]')).toHaveCount(0);
+      const fills = await offline.locator('#cargo-scene g[data-unit] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")));
+      expect(fills).not.toContain("#0057d9");
+      expect(fills).not.toContain("#cf1680");
+    }
+    await context.close();
+  }
 });

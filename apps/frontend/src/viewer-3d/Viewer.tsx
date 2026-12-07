@@ -5,7 +5,7 @@ import type { PackingIndex } from "../features/packing";
 import Scene from "./Scene";
 import SequencePlayback, { type OpenedSnapshot } from "./SequencePlayback";
 import { deriveSequence } from "./sequence";
-import { columnKey, columnTops, layerOptions, relationColors, relationFor, supportRelations, visibleIds } from "./inspection";
+import { columnKey, columnTops, layerLabel, layerOptions, highlightFor, inspectionColors, mutedColor, relationColors, relationFor, selectedColor, supportRelations, visibleIds } from "./inspection";
 import {
   isWarnUnit,
   PIPE_BUDGET,
@@ -183,24 +183,6 @@ export default function Viewer(props: Props) {
           }}
         />
       )}
-      <div className="viewer-layer">
-        {layers.length > 1 && (
-          <label>
-            <span>Lọc tầng (0 là sàn, tương ứng tầng 1 trong bảng)</span>
-            <select
-              data-testid="layer-filter"
-              value={layerLimit ?? "all"}
-              onChange={(e) => setMaxLayer(e.target.value === "all" ? null : Number(e.target.value))}
-            >
-              <option value="all">Tất cả</option>
-              {layers.map((layer) => <option key={layer} value={layer}>Đến tầng {layer}</option>)}
-            </select>
-          </label>
-        )}
-        <span data-testid="visible-count" role="status">
-          Đang hiện {n(displayPlan.placements.length)}/{n(plan.placements.length)} bó
-        </span>
-      </div>
       <div className="viewport">
         <div className="viewport-label">
           <span className="dot" />
@@ -255,6 +237,11 @@ export default function Viewer(props: Props) {
               const [w, h] = footprint(u, p);
               const stackSize = columnSizes.get(columnKey(p)) ?? 1;
               const relation = relationFor(relations, u.id);
+              const highlight = highlightFor(u.id, selected, relations);
+              const muted = highlight === "muted";
+              const hasIssue = issueIds.has(u.id);
+              const packingWarning = warnIds.has(u.id);
+              const labelColor = muted ? selectedColor : "#fff";
               return (
                 <g
                   key={u.id}
@@ -279,32 +266,38 @@ export default function Viewer(props: Props) {
                     height={h}
                     rx="60"
                     fill={
-                      selected === u.id
-                        ? "#9ed7bb"
-                        : relation
-                          ? relationColors[relation]
-                          : issueIds.has(u.id)
-                            ? "#cf8275"
-                            : u.kind === "BAR_BUNDLE"
-                              ? "#388778"
-                              : "#c69b56"
+                      highlight ? inspectionColors[highlight] : hasIssue
+                        ? "#cf8275"
+                        : u.kind === "BAR_BUNDLE"
+                          ? "#388778"
+                          : "#c69b56"
                     }
                     stroke={
-                      selected === u.id
-                        ? "#173e31"
-                        : warnIds.has(u.id)
-                          ? "#e07a1f"
-                          : "#ffffff"
+                      hasIssue ? "#a62221" : packingWarning ? "#e07a1f" : "#fff"
                     }
-                    strokeWidth={selected === u.id ? 65 : warnIds.has(u.id) ? 40 : 20}
-                    strokeDasharray={warnIds.has(u.id) ? "120 70" : undefined}
+                    strokeWidth={hasIssue || packingWarning ? 65 : 20}
+                    strokeDasharray={packingWarning && !hasIssue ? "120 70" : undefined}
                   />
+                  {packingWarning && hasIssue && w > 90 && h > 90 && (
+                    <rect
+                      x={p.x_mm + 45}
+                      y={p.y_mm + 45}
+                      width={w - 90}
+                      height={h - 90}
+                      rx="40"
+                      fill="none"
+                      stroke="#e07a1f"
+                      strokeWidth="40"
+                      strokeDasharray="120 70"
+                      pointerEvents="none"
+                    />
+                  )}
                   <text
                     x={p.x_mm + w / 2}
                     y={p.y_mm + h / 2 + 75}
                     textAnchor="middle"
                     fontSize="240"
-                    fill={selected === u.id ? "#173e31" : "#fff"}
+                    fill={labelColor}
                   >
                     {u.id}
                   </text>
@@ -315,7 +308,7 @@ export default function Viewer(props: Props) {
                       y={p.y_mm + h / 2 - 130}
                       textAnchor="middle"
                       fontSize="200"
-                      fill={selected === u.id ? "#173e31" : "#fff"}
+                      fill={labelColor}
                       pointerEvents="none"
                     >
                       {`×${stackSize}`}
@@ -359,9 +352,26 @@ export default function Viewer(props: Props) {
           )}
         </div>
       </div>
-      {view === "3d" && (
-        <div className="viewer-controls" aria-label="Góc nhìn 3D">
-          {[
+      <div className="viewer-controls" aria-label="Bộ lọc và góc nhìn">
+        <div className="viewer-layer">
+          {layers.length > 1 && (
+            <label>
+              <span>Lọc tầng</span>
+              <select
+                data-testid="layer-filter"
+                value={layerLimit ?? "all"}
+                onChange={(e) => setMaxLayer(e.target.value === "all" ? null : Number(e.target.value))}
+              >
+                <option value="all">Tất cả</option>
+                {layers.map((layer) => <option key={layer} value={layer}>{layerLabel(layer)}</option>)}
+              </select>
+            </label>
+          )}
+          <span data-testid="visible-count" role="status">
+            Đang hiện {n(displayPlan.placements.length)}/{n(plan.placements.length)} bó
+          </span>
+        </div>
+        {view === "3d" && [
             ["fit", "Vừa khung"],
             ["top", "Nhìn trên"],
             ["side", "Nhìn mạn"],
@@ -383,19 +393,18 @@ export default function Viewer(props: Props) {
               {label}
             </button>
           ))}
-        </div>
-      )}
+      </div>
       {selected && (
         <div className="viewer-relations" data-testid="support-relations" role="status">
           <strong>Quan hệ đỡ của {selected}</strong>
           {relations.known ? (
             <>
               <span>
-                <i className="swatch" style={{ backgroundColor: relationColors.supports }} />
+                <i className="swatch" style={{ backgroundColor: relationColors.supports }} aria-hidden="true" />
                 Bó đỡ trực tiếp · <span data-testid="direct-supports">{[...relations.supports].join(", ") || "Không có"}</span>
               </span>
               <span>
-                <i className="swatch" style={{ backgroundColor: relationColors.above }} />
+                <i className="swatch" style={{ backgroundColor: relationColors.above }} aria-hidden="true" />
                 Bó phía trên cần nhấc trước · <span data-testid="bundles-above">{[...relations.above].join(", ") || "Không có"}</span>
               </span>
             </>
@@ -454,21 +463,20 @@ export default function Viewer(props: Props) {
         </div>
       )}
       <div className="viewer-legend">
-        <span>
-          <i className="swatch steel" />
-          Thép thanh
-        </span>
-        <span>
-          <i className="swatch pipe" />
-          Thép ống
-        </span>
-        <span>
-          <i className="swatch selected" />
-          Đang chọn
-        </span>
+        {selected ? (
+          <>
+            <span><i className="swatch" style={{ backgroundColor: selectedColor }} aria-hidden="true" />Bó đang chọn</span>
+            <span><i className="swatch" style={{ backgroundColor: mutedColor }} aria-hidden="true" />Bó khác</span>
+          </>
+        ) : (
+          <>
+            <span><i className="swatch steel" aria-hidden="true" />Thép thanh</span>
+            <span><i className="swatch pipe" aria-hidden="true" />Thép ống</span>
+          </>
+        )}
         {cargoView !== "ENVELOPE" && view === "3d" && packing && (
           <span>
-            <i className="swatch derived-pipe" />
+            {!selected && <i className="swatch derived-pipe" aria-hidden="true" />}
             Ống dẫn xuất (không phải số đo)
           </span>
         )}
@@ -476,6 +484,12 @@ export default function Viewer(props: Props) {
           <span>
             <i className="swatch warn-outline" />
             Chỉ khối bao (cảnh báo)
+          </span>
+        )}
+        {issueIds.size > 0 && (
+          <span>
+            <i className="swatch issue-outline" aria-hidden="true" />
+            Có lỗi kiểm tra
           </span>
         )}
         <span className="legend-end">Khối bao bó hàng · cm</span>

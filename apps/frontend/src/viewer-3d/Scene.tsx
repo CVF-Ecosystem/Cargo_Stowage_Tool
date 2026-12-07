@@ -7,14 +7,14 @@ import { dimensions, footprint, type Plan } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import { packingFor } from "../features/packing";
 import { frameCargo } from "./cargoCamera";
-import { relationColors, relationFor, type supportRelations } from "./inspection";
+import { highlightFor, inspectionColors, relationFor, type supportRelations } from "./inspection";
 import {
   buildPacking,
   isWarnUnit,
   ISSUE_COLOR,
   PIPE_BUDGET,
   PIPE_COLOR,
-  SELECTED_COLOR,
+  WARN_COLOR,
   packingUsable,
   type BoxMode,
   type CargoView,
@@ -40,7 +40,7 @@ type Props = {
   captureSerial?: number;
   onCapture?: (dataUrl: string) => void;
 };
-type Item = { mesh: T.Mesh; signature: string };
+type Item = { mesh: T.Mesh; outline: T.LineBasicMaterial; signature: string };
 type State = {
   scene: T.Scene;
   renderer: T.WebGLRenderer;
@@ -85,10 +85,16 @@ type State = {
 const diagnostic = () =>
   new URLSearchParams(window.location.search).get("viewerDiagnostics") === "1";
 
-const relationTints = {
-  supports: Number.parseInt(relationColors.supports.slice(1), 16),
-  above: Number.parseInt(relationColors.above.slice(1), 16),
-};
+const inspectionTints = Object.fromEntries(
+  Object.entries(inspectionColors).map(([role, color]) => [role, parseInt(color.slice(1), 16)]),
+);
+const issueOutlineTint = 0xa62221;
+
+function bundleTint(props: Props, id: string, baseTint: number): number {
+  const highlight = highlightFor(id, props.selected, props.relations);
+  if (highlight) return inspectionTints[highlight];
+  return props.issueIds.has(id) ? ISSUE_COLOR : baseTint;
+}
 
 function itemBounds(item: Item): T.Box3 {
   const { width, height, depth } = (item.mesh.geometry as T.BoxGeometry).parameters;
@@ -199,13 +205,14 @@ export default function Scene(props: Props) {
       s.renders++;
       if (!diagnostic()) return;
       canvas.dataset.meshes = JSON.stringify(
-        Array.from(s.items, ([id, { mesh }]) => {
+        Array.from(s.items, ([id, { mesh, outline }]) => {
           mesh.updateMatrixWorld(true);
           const box = new T.Box3().setFromObject(mesh, true),
             p = (mesh.geometry as T.BoxGeometry).parameters;
           return {
             id,
             color: `#${(mesh.material as T.MeshStandardMaterial).color.getHexString()}`,
+            outlineColor: `#${outline.color.getHexString()}`,
             relation: relationFor(latest.current.relations, id),
             uuid: mesh.uuid,
             position: mesh.position.toArray(),
@@ -264,6 +271,9 @@ export default function Scene(props: Props) {
             };
           }),
         );
+        canvas.dataset.packingColors = JSON.stringify(
+          Object.fromEntries(s.packRanges.map(({ id, color }) => [id, `#${color.toString(16).padStart(6, "0")}`])),
+        );
       }
       const materialData: {
         name: string;
@@ -311,15 +321,10 @@ export default function Scene(props: Props) {
       }
     };
     s.tint = () => {
-      const { selected, issueIds, relations } = latest.current,
-        dirty = new Set<T.InstancedMesh>(),
+      const dirty = new Set<T.InstancedMesh>(),
         c = new T.Color();
       for (const r of s.packRanges) {
-        const relation = relationFor(relations, r.id);
-        const color =
-          r.id === selected ? SELECTED_COLOR :
-            relation ? relationTints[relation] :
-              issueIds.has(r.id) ? ISSUE_COLOR : PIPE_COLOR;
+        const color = bundleTint(latest.current, r.id, PIPE_COLOR);
         if (color === r.color || !r.mesh.instanceColor) continue;
         r.color = color;
         c.set(color);
@@ -526,14 +531,15 @@ export default function Scene(props: Props) {
           }),
         );
         mesh.userData = { id: u.id, kind: u.kind };
+        const outline = new T.LineBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.45,
+        });
         mesh.add(
           new T.LineSegments(
             new T.EdgesGeometry(mesh.geometry),
-            new T.LineBasicMaterial({
-              color: 0xffffff,
-              transparent: true,
-              opacity: 0.45,
-            }),
+            outline,
           ),
         );
         for (const f of [-0.3, 0.3]) {
@@ -551,7 +557,7 @@ export default function Scene(props: Props) {
           mesh.add(band);
         }
         s.cargo.add(mesh);
-        item = { mesh, signature };
+        item = { mesh, outline, signature };
         s.items.set(u.id, item);
       }
       item.mesh.position.set(
@@ -560,19 +566,12 @@ export default function Scene(props: Props) {
         p.y_mm / 1000 + dy / 2 - W / 2,
       );
       const m = item.mesh.material as T.MeshStandardMaterial;
-      const relation = relationFor(props.relations, u.id);
-      m.color.set(
-        u.id === props.selected
-          ? SELECTED_COLOR
-          : relation
-            ? relationTints[relation]
-            : props.issueIds.has(u.id)
-              ? ISSUE_COLOR
-              : u.kind === "BAR_BUNDLE"
-                ? 0x3a887c
-                : 0xc69b56,
-      );
-      m.emissive.set(u.id === props.selected ? 0x234f39 : 0);
+      const baseTint = u.kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56;
+      m.color.set(bundleTint(props, u.id, baseTint));
+      const issue = props.issueIds.has(u.id);
+      const packingWarning = isWarnUnit(props.packing ?? null, u);
+      item.outline.color.set(issue ? issueOutlineTint : packingWarning ? WARN_COLOR : 0xffffff);
+      item.outline.opacity = issue || packingWarning ? 1 : 0.45;
     }
     for (const [id, item] of s.items)
       if (!keep.has(id)) {
@@ -584,7 +583,7 @@ export default function Scene(props: Props) {
     s.tint();
     if (changedContext) s.fit("initial");
     else s.render();
-  }, [props.plan, props.selected, props.issueIds, props.relations]);
+  }, [props.plan, props.selected, props.issueIds, props.relations, props.packing]);
   // Cargo view (D4): rebuilds only the s.pack group. Never touches the renderer, scene, GLB, camera or selection.
   // It reruns for a new view / packing / plan units+placements, and for a new selection only while budget-capped.
   useEffect(() => {
@@ -630,7 +629,7 @@ export default function Scene(props: Props) {
       view,
       bundles,
       selected: props.selected,
-      issueIds: props.issueIds,
+      colorFor: (id) => bundleTint(props, id, PIPE_COLOR),
       camera: s.camera,
     });
     build.objects.forEach((o) => s.pack.add(o));

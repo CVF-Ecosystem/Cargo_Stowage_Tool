@@ -14,7 +14,7 @@ evidenceDetermined: YES
 focusedVerification: Verify selection colors and missing support on both renderers of each delivery, then run the full regression suite.
 Owner: Local Root Cargo
 Risk: R2
-Base: 23a9649
+Base: 6dc49f7 (G5 ban đầu từ 23a9649)
 
 ## Quyền và phạm vi
 
@@ -28,7 +28,7 @@ LAW `4b83a2b`, review SHA-256 `16bd3d89a323d18627575183f06fc8ced1e8f937b36929c00
 
 ## Checker Source Read-Ahead Block
 
-Đã đọc các checker closeability, coverage, continuity và routing trong `scripts/cvf_gates/`. Trạng thái `DISPATCH_READY`, route `INITIAL`, coverage pha `DISPATCH` và action `IMPLEMENT`, đủ bốn hàng G5-01 đến G5-04.
+Đã đọc các checker closeability, coverage, continuity và routing trong `scripts/cvf_gates/`. Trạng thái `DISPATCH_READY`, route `REWORK`, coverage pha `DISPATCH` và action `IMPLEMENT`, đủ bốn hàng G5-01 đến G5-04.
 
 ## Gate-To-Role Closeability Contract
 
@@ -146,7 +146,7 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   "supportingWork": [],
   "conclusions": {
     "tranche": "PENDING",
-    "trancheSummary": "Worker return completed; independent review pending.",
+    "trancheSummary": "Claude accepted G5 with S1–S3. Repair and independent recheck are pending.",
     "trancheEvidence": [],
     "product": "PENDING",
     "productSummary": "Owner acceptance, merge and public push remain separate decisions.",

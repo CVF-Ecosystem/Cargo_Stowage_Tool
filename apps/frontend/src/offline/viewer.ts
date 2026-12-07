@@ -8,7 +8,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { components } from "../api/generated/api";
 import { frameCargo } from "../viewer-3d/cargoCamera";
 import {
-  columnTops, layerOptions, relationColors, relationFor, supportRelations, visibleIds,
+  columnTops, layerLabel, layerOptions, mutedColor, relationColors, highlightFor, inspectionColors, selectedColor,
+  supportRelations, visibleIds,
   type InspectPlacement,
 } from "../viewer-3d/inspection";
 
@@ -37,6 +38,9 @@ body { margin: 0; }
 #cargo-viewer h3 { font-size: 15px; }
 #cargo-viewer p { margin: 6px 0; overflow-wrap: anywhere; }
 .cargo-label { font-size: 13px; font-weight: 650; color: #426654; }
+.cargo-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; }
+.cargo-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cargo-swatch { width: 11px; height: 11px; border: 1px solid #596861; border-radius: 2px; }
 .cargo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
 .cargo-actions label { display: inline-flex; align-items: center; gap: 5px; }
 #cargo-viewer button, #cargo-viewer select { border: 1px solid #aabeb1; border-radius: 5px; background: #f1f6f0; color: #173f32; font: inherit; padding: 4px 8px; min-height: 33px; }
@@ -70,7 +74,7 @@ const decimalFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 4 
 const kilograms = (g: number) => `${decimalFormat.format(g / 1000)} kg (${g} g)`;
 const metres = (mm: number) => decimalFormat.format(mm / 1000);
 const unavailable = "WebGL không khả dụng · đang dùng mặt bằng 2D";
-const selectColor = 0x2378ad;
+const warningColors = { issue: "#b9503e", envelope: "#b27a22" };
 const svgNs = "http://www.w3.org/2000/svg";
 const holdStatus: Record<Report["hold"]["status"], string> = {
   ESTIMATED: "ước tính", SOURCED: "lấy từ hồ sơ", MEASURED: "đã đo", UNCONFIRMED: "chưa xác nhận",
@@ -136,20 +140,12 @@ function bundleBox(unit: Unit): Box[] {
   return [{ unit, placement: { ...p, unit_id: unit.id }, x: p.x_mm, y: p.y_mm, z: p.z_mm, width, depth, height }];
 }
 
-function colorFor(unit: Unit, flagged: Set<string>): number {
-  if (flagged.has(unit.id)) return 0xb9503e;
-  if (unit.packing?.status === "ENVELOPE_ONLY") return 0xb27a22;
-  return unit.kind === "BAR_BUNDLE" ? 0x3e8471 : 0x927f59;
+function warningColorFor(unit: Unit, flagged: Set<string>): string | undefined {
+  if (flagged.has(unit.id)) return warningColors.issue;
+  if (unit.packing?.status === "ENVELOPE_ONLY") return warningColors.envelope;
 }
 
-function highlightFor(id: string, selected: string | null, relations: Relations): keyof typeof relationColors | "selected" | null {
-  if (id === selected) return "selected";
-  return relationFor(relations, id) ?? null;
-}
-
-const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
-const highlightColors = { ...relationColors, selected: hexColor(selectColor) };
-
+const baseColorFor = (unit: Unit, warning?: string) => warning ?? (unit.kind === "BAR_BUNDLE" ? "#3e8471" : "#927f59");
 function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged: Set<string>, select: (id: string) => void): View {
   const svg = svgNode(host, "svg", { role: "group", "aria-label": "Mặt bằng hầm và ID từng bó" });
   const { length_mm: length, width_mm: width } = hold;
@@ -158,8 +154,9 @@ function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged:
   const objects = drawOrder.map((box) => {
     const id = box.unit.id;
     const group = svgNode(svg, "g", { role: "button", tabindex: 0, "aria-label": `Chọn ${id}`, "data-unit": id });
-    const baseColor = hexColor(colorFor(box.unit, flagged));
-    const rect = svgNode(group, "rect", { x: box.x, y: box.y, width: box.width, height: box.depth, fill: baseColor, stroke: "#fff", "vector-effect": "non-scaling-stroke" });
+    const warning = warningColorFor(box.unit, flagged);
+    const baseColor = baseColorFor(box.unit, warning);
+    const rect = svgNode(group, "rect", { x: box.x, y: box.y, width: box.width, height: box.depth, fill: baseColor, stroke: warning ?? "#fff", "stroke-width": warning ? 2 : 1, "vector-effect": "non-scaling-stroke" });
     svgNode(group, "title").textContent = `${id} · ${box.unit.name}`;
     group.addEventListener("click", () => select(id));
     group.addEventListener("keydown", (event) => {
@@ -168,9 +165,9 @@ function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged:
         select(id);
       }
     });
-    return { group, rect, box, baseColor };
+    return { group, rect, box, baseColor, warning };
   });
-  const outline = svgNode(svg, "rect", { fill: "none", stroke: "#2378ad", "stroke-width": 3, "vector-effect": "non-scaling-stroke", "pointer-events": "none" });
+  const outline = svgNode(svg, "rect", { fill: "none", stroke: selectedColor, "stroke-width": 3, "vector-effect": "non-scaling-stroke", "pointer-events": "none" });
   return {
     kind: "svg",
     frame(kind, current) {
@@ -185,7 +182,7 @@ function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged:
     draw(current, selected, relations) {
       const tops = new Set(columnTops(current.map((box) => box.placement)).map((p) => p.unit_id));
       let selectedBox: Box | undefined;
-      for (const { group, rect, box, baseColor } of objects) {
+      for (const { group, rect, box, baseColor, warning } of objects) {
         const id = box.unit.id;
         const visible = tops.has(id);
         const highlight = visible ? highlightFor(id, selected, relations) : null;
@@ -193,8 +190,8 @@ function svgView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagged:
         group.setAttribute("aria-pressed", String(highlight === "selected"));
         if (highlight) group.dataset.relation = highlight;
         else delete group.dataset.relation;
-        rect.setAttribute("fill", highlight ? highlightColors[highlight] : baseColor);
-        if (highlight === "selected") selectedBox = box;
+        rect.setAttribute("fill", highlight ? inspectionColors[highlight] : baseColor);
+        if (highlight === "selected" && !warning) selectedBox = box;
       }
       outline.style.display = selectedBox ? "" : "none";
       if (selectedBox) {
@@ -316,11 +313,11 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
         cargo.setMatrixAt(index, matrices.get(box)!);
         const highlight = highlightFor(box.unit.id, selected, relations);
         if (highlight) {
-          const hex = highlightColors[highlight];
+          const hex = inspectionColors[highlight];
           cargo.setColorAt(index, color.set(hex));
           highlights.push([box.unit.id, hex]);
         } else {
-          cargo.setColorAt(index, color.setHex(colorFor(box.unit, flagged)));
+          cargo.setColorAt(index, color.set(baseColorFor(box.unit, warningColorFor(box.unit, flagged))));
         }
       }
       cargo.instanceMatrix.needsUpdate = true;
@@ -508,11 +505,11 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   const end = cameraButton("end", "Nhìn đầu hầm");
   cameraButton("fit", "Vừa khung");
   if (layers.length > 1) {
-    const layerLabel = add(viewActions, "label", "Lọc tầng (0 là sàn, tương ứng tầng 1 trong bảng)");
-    const layerPicker = add(layerLabel, "select");
+    const label = add(viewActions, "label", "Lọc tầng");
+    const layerPicker = add(label, "select");
     layerPicker.id = "cargo-layer";
     add(layerPicker, "option", "Tất cả").value = "";
-    for (const layer of layers) add(layerPicker, "option", `Đến tầng ${layer}`).value = String(layer);
+    for (const layer of layers) add(layerPicker, "option", layerLabel(layer)).value = String(layer);
     layerPicker.addEventListener("change", () => {
       maxLayer = layerPicker.value === "" ? null : Number(layerPicker.value);
       draw();
@@ -567,13 +564,23 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
 
   const scene = add(panel, "div");
   scene.id = "cargo-scene";
-  const legend = add(panel, "p", "Hình khối bao · Đỏ: lỗi Cargo · Vàng: cảnh báo chỉ khối bao · Xanh dương: bó đang chọn");
-  legend.className = "cargo-label";
-  const relationLegend = add(panel, "p");
-  relationLegend.className = "cargo-label";
-  add(relationLegend, "span", "Xanh đậm · bó đỡ trực tiếp").style.color = relationColors.supports;
-  relationLegend.append(" · ");
-  add(relationLegend, "span", "Nâu · bó phía trên cần nhấc trước").style.color = relationColors.above;
+  const legend = add(panel, "p", "Hình khối bao");
+  legend.className = "cargo-label cargo-legend";
+  for (const [label, color] of [
+    ["Bó đang chọn", selectedColor],
+    ["Bó đỡ trực tiếp", relationColors.supports],
+    ["Bó phía trên cần nhấc trước", relationColors.above],
+    ["Bó khác khi có lựa chọn", mutedColor],
+    ["Lỗi Cargo", warningColors.issue],
+    ["Cảnh báo chỉ khối bao", warningColors.envelope],
+  ]) {
+    const entry = add(legend, "span");
+    const swatch = add(entry, "i");
+    swatch.className = "cargo-swatch";
+    swatch.style.backgroundColor = color;
+    swatch.setAttribute("aria-hidden", "true");
+    entry.append(label);
+  }
   const selection = add(panel, "p");
   selection.id = "cargo-selection";
   selection.setAttribute("aria-live", "polite");
