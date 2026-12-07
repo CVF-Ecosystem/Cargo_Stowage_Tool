@@ -1,3 +1,4 @@
+import { isPlaced } from "./placed";
 import {
   AmbientLight, Box3, BoxGeometry, Color, DirectionalLight, EdgesGeometry,
   InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshLambertMaterial,
@@ -119,8 +120,8 @@ const massField = (key: string, label: string, grams: number): Field => [key, la
 const countField = (key: string, label: string, count: number): Field => [key, label, countFormat.format(count), count];
 
 function bundleBox(unit: Unit): Box[] {
+  if (!isPlaced(unit)) return [];
   const p = unit.placement;
-  if (unit.status !== "PLACED" || !p) return [];
   let [width, depth, height] = unit.dimensions_um.map((value) => value / 1000);
   if (Math.abs(p.yaw_deg % 180) === 90) [width, depth] = [depth, width];
   return [{ unit, x: p.x_mm, y: p.y_mm, z: p.z_mm, width, depth, height }];

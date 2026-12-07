@@ -1,11 +1,12 @@
 import type { PlanReport } from "../api/client";
+import { isPlaced } from "./placed";
 import { deriveSequence } from "../viewer-3d/sequence";
 
 export async function downloadOfflineReport(report: PlanReport) {
   const { default: bundle } = await import("virtual:cargo-offline-bundle");
-  const placements = report.units.flatMap(({ id, placement }) => placement
-    ? [{ ...placement, unit_id: id, supported_by: placement.supported_by ?? [] }]
-    : []);
+  const placements = report.units.filter(isPlaced).map(({ id, placement }) => ({
+    ...placement, unit_id: id, supported_by: placement.supported_by ?? [],
+  }));
   const sequence = deriveSequence({ placements }, report.issues.items, report.issues.issues_truncated);
   // Script elements are raw text, even with application/json. Escape markup
   // delimiters as JSON escapes so JSON.parse recovers the exact source labels.

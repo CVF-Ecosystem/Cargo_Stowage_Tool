@@ -31,7 +31,7 @@ function offlineReportBundle(): Plugin {
       this.info("Offline IIFE modules: " + sources.join(", "));
       this.addWatchFile(licensePath);
       const script = chunk.code.replace(/\r\n?/g, "\n");
-      if (/<\/script[\s/>]/i.test(script)) throw new Error("Offline script cannot be embedded in HTML");
+      if (script.includes("<!--") || /<\/script[\s/>]/i.test(script)) throw new Error("Offline script cannot be embedded in HTML");
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(script));
       const sha256 = btoa(String.fromCharCode(...new Uint8Array(digest)));
       return `import license from "/node_modules/three/LICENSE?raw";
