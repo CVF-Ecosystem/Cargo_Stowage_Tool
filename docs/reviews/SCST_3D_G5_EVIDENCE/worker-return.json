@@ -2,12 +2,12 @@
   "bundleSha256": "80edcd2e4b605f440b94df963ed304ffed0f803bfa057a951360e39f014efc2b",
   "executionContext": "project-copy",
   "exitCode": 0,
-  "head": "b22a36c5ef624337b410dee37ab3f675fced89f5",
-  "invokedAtUtc": "2026-12-07T18:00:57+00:00",
+  "head": "52b82c015630cee145a4fe61135f1dfad5f2f412",
+  "invokedAtUtc": "2026-12-08T04:37:41+00:00",
   "phase": "worker-return",
   "profileId": "cvf.downstreamGateProfile@1.2.0",
   "profileSha256": "faaf9273ada3fd826e6372898d134fe7ad0157528f25b7720211c31cfc209bd5",
-  "range": "WORKTREE_SCOPE mode=WORKTREE_SCOPE base=None head=b22a36c5ef624337b410dee37ab3f675fced89f5 candidates=41 deleted=0",
+  "range": "WORKTREE_SCOPE mode=WORKTREE_SCOPE base=None head=52b82c015630cee145a4fe61135f1dfad5f2f412 candidates=43 deleted=0",
   "results": [
     {
       "controlId": "CVF-DG-INST-01",

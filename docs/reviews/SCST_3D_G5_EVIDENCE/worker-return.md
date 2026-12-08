@@ -54,3 +54,19 @@ Từ khoảng 23:52 ngày 07/12 đến 00:20 ngày 08/12 (+07), tính khoảng 2
 [App desktop](app-desktop.png) · [App 390 px](app-390.png) · [App dự phòng 390 px](app-fallback-390.png) · [Offline desktop](offline-webgl-desktop.png) · [Offline 390 px](offline-webgl-390.png) · [SVG desktop](offline-svg-desktop.png) · [SVG 390 px](offline-svg-390.png). [Manifest mới gồm HTML và 7 ảnh](OUTPUTS.sha256).
 
 Lượt sửa dùng khoảng 17/121 phút đến 01:00 (+07). Doctor giữ 3 độ lệch S3 đã ghi; pre-dispatch đạt 6/6. Phiên Cargo trở lại REVIEW để Claude kiểm lại trước FREEZE. Quyền nghiệm thu nghiệp vụ, merge và push vẫn thuộc chủ dự án.
+
+## Bàn giao sau HOLD — S4–S6, 08/12/2026
+
+**Commit mã cuối cùng:** `52b82c015630cee145a4fe61135f1dfad5f2f412`, gồm sửa viewer, hàm dùng chung và Playwright. Commit mở lượt sửa là `31a15e2`. Claude kiểm lại từ bản bàn giao trước `1cdbf2f` theo LAW `7d9bf45` (SHA-256 `1f5ba68345de522e1e7791091d409a008163fae9357577c04832c19d648aee62`). Trạng thái **REVIEW**, chờ Claude. Các đường dẫn xuất và ảnh trong thư mục này nay trỏ đến lượt S4–S6.
+
+| Điểm | Thay đổi và bằng chứng trình duyệt |
+|---|---|
+| S4 | [Mở HTML có B10 vượt biên](unrelated-warning.html), mở **Danh sách hàng**, chọn B02 rồi **Vừa khung**. Khi quan hệ B02 đã biết, B01 xanh, B03 hồng và B06 xám. B10 vẫn mang màu lỗi đỏ `#b9503e`. WebGL ưu tiên màu lỗi hoặc cảnh báo khối bao trước màu xám của bó ngoài chuỗi. Bấm **Bỏ chọn** khôi phục màu gốc của cả 15 instance và xóa thông tin lựa chọn; bài kiểm so tập ID và màu vật liệu trước/sau. |
+| S5 | [Mở HTML có SUPPORT_MISSING](invalid-support.html). Khi quan hệ chưa xác định, duy nhất bó chọn mang màu chọn; bó khác giữ màu loại hàng hoặc màu cảnh báo. App và HTML tải thật được kiểm ở WebGL và SVG. Chữ “Chưa xác định được” vẫn hiện. |
+| S6 | Bài kiểm chờ mesh B02 trên app thực sự có màu `#23212e` trước khi kiểm sự vắng mặt của hai màu quan hệ; sau đó chọn B01 và đối chiếu màu lỗi/thép thanh/thép ống. |
+
+**Hồi quy:** pytest **909/909**, TypeScript + Vite build đạt, toàn bộ Playwright **72/72**. Lượt này dùng SCST_DATA_DIR tạm; mốc băm DB nghiệp vụ do Claude xác nhận ở lượt trước. Kiểm offline G3 quan sát 0 yêu cầu ngoài, 0 lần ghi storage. Ba file HTML trong manifest đều khớp hash script trong CSP và nguyên văn MIT của three. Ca 2.000 bó xuất 1,757,744 byte, đo 344.3 ms tới cảnh sẵn sàng trên Chromium 156.0.8078.4.
+
+[Bản xuất 15 bó](g5-real-download.html) có 584,493 byte, SHA-256 `dcf87dd5559a64ac931cd71041032859c05c8ba72008faf5447cb7687c4ea274`. [Manifest](OUTPUTS.sha256) gồm 3 file HTML và 7 ảnh chụp mới: [app desktop](app-desktop.png), [app 390 px](app-390.png), [app SVG 390 px](app-fallback-390.png), [offline WebGL desktop](offline-webgl-desktop.png), [offline WebGL 390 px](offline-webgl-390.png), [offline SVG desktop](offline-svg-desktop.png), [offline SVG 390 px](offline-svg-390.png).
+
+Lượt sửa và kiểm dùng khoảng 8 phút, tổng thời gian Codex khoảng 54/150 phút. Doctor giữ độ lệch S3 26/29. N4 về thời gian chạy bài budget vẫn thuộc bảo trì riêng. Chủ dự án giữ nghiệm thu nghiệp vụ, merge và push.
