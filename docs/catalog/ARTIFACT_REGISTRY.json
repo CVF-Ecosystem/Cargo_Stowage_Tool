@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
-  "updatedAt": "2026-12-07",
-  "claimBoundary": "G2–G4 accepted and locally merged. G5 awaits independent review.",
+  "updatedAt": "2026-12-08",
+  "claimBoundary": "G2–G4 accepted and locally merged. G5 technically frozen on its branch. Owner acceptance, G5 merge and public push are pending.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -255,6 +255,13 @@
       "path": "docs/reviews/SCST_3D_G5_EVIDENCE",
       "description": "G5 reviewer evidence and owner instructions.",
       "status": "ACTIVE"
+    },
+    {
+      "id": "review-3d-g5",
+      "family": "implementation_truth",
+      "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+      "status": "ACTIVE",
+      "description": "G5 independent technical acceptance, backlog and owner checkpoints."
     }
   ]
 }

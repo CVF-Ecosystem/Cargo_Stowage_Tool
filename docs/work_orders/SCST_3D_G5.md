@@ -1,6 +1,6 @@
 # Cargo G5 — work order
 
-Status: COMPLETE_PENDING_REVIEW
+Status: CLOSED_TECHNICAL
 dispatchKind: REWORK
 reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
 reviewerLocalRepairBasis: S4 and S5 change color precedence and add offline deselection. S6 needs positive rendered-color evidence.
@@ -88,70 +88,91 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "G5-04"
     ],
     "owner": "Claude independent reviewer",
-    "output": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+    "output": "docs/reviews/SCST_3D_G5_REVIEW.md",
     "budgetMinutes": 104,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 150 phút gồm sửa sau review.",
-    "next": "Independent recheck of S4-S6 before FREEZE."
+    "next": "G5 technically frozen. Await owner business acceptance, decision to merge the G5 branch into main and decision on public push."
   },
   "rows": [
     {
       "id": "G5-01",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Awaiting Claude recheck after S4-S6 worker return.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at G5 recheck 2.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G5_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
           "sha256": "5f38703ae795870bb36b8af670821cab0e112fb4173fb27320cd6d1fe7a9f31d"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+          "sha256": "610d0303a5545182d086cf96405cb6d67877c387b622e1a956c4ecba65403b79"
         }
       ]
     },
     {
       "id": "G5-02",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Awaiting Claude recheck after S4-S6 worker return.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at G5 recheck 2.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G5_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
           "sha256": "5f38703ae795870bb36b8af670821cab0e112fb4173fb27320cd6d1fe7a9f31d"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+          "sha256": "610d0303a5545182d086cf96405cb6d67877c387b622e1a956c4ecba65403b79"
         }
       ]
     },
     {
       "id": "G5-03",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Awaiting Claude recheck after S4-S6 worker return.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at G5 recheck 2.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G5_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
           "sha256": "5f38703ae795870bb36b8af670821cab0e112fb4173fb27320cd6d1fe7a9f31d"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+          "sha256": "610d0303a5545182d086cf96405cb6d67877c387b622e1a956c4ecba65403b79"
         }
       ]
     },
     {
       "id": "G5-04",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Awaiting Claude recheck after S4-S6 worker return.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at G5 recheck 2.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G5_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
           "sha256": "5f38703ae795870bb36b8af670821cab0e112fb4173fb27320cd6d1fe7a9f31d"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+          "sha256": "610d0303a5545182d086cf96405cb6d67877c387b622e1a956c4ecba65403b79"
         }
       ]
     }
   ],
   "supportingWork": [],
   "conclusions": {
-    "tranche": "PENDING",
-    "trancheSummary": "HOLD repairs S4-S6 implemented and tested; independent recheck pending.",
-    "trancheEvidence": [],
+    "tranche": "COMPLETE",
+    "trancheSummary": "G5 technically accepted after independent recheck 2.",
+    "trancheEvidence": [
+      {
+        "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
+        "sha256": "610d0303a5545182d086cf96405cb6d67877c387b622e1a956c4ecba65403b79"
+      }
+    ],
     "product": "PENDING",
     "productSummary": "Owner acceptance, merge and public push remain separate decisions.",
     "acceptance": [],
@@ -161,3 +182,5 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
 ```
 
 Bàn giao thi công tại `docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md`.
+
+Local Root đóng kỹ thuật G5 theo [review lần 2](../reviews/SCST_3D_G5_REVIEW.md).

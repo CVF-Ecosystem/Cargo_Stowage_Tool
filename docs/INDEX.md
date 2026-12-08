@@ -17,6 +17,7 @@ Machine-readable source: `docs/catalog/ARTIFACT_REGISTRY.json`
 - CVF governance policy.: `.cvf/policy.json`
 - G2 independent review acceptance on pinned Cargo and LAW revisions.: `docs/reviews/SCST_3D_G2_REVIEW.md`
 - G4 technical acceptance and owner checkpoints.: `docs/reviews/SCST_3D_G4_REVIEW.md`
+- G5 independent technical acceptance, backlog and owner checkpoints.: `docs/reviews/SCST_3D_G5_REVIEW.md`
 - Closed schema reference for the Artifact Registry.: `docs/catalog/schemas/ARTIFACT_REGISTRY.schema.json`
 - Closed schema reference for the Module Registry.: `docs/catalog/schemas/MODULE_REGISTRY.schema.json`
 - Approved G2 playback specification and G1–G4 criteria.: `docs/specs/SCST_3D_G2.md`
