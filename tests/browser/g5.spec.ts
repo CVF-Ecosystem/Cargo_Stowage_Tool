@@ -152,7 +152,7 @@ test("G5 application and actual offline export preserve layer, support and camer
     const errors: string[] = [];
     page.on("request", req => { if (/^https?:/i.test(req.url())) requests.push(req.url()); });
     page.on("pageerror", err => errors.push(err.message));
-    await page.goto(pathToFileURL(filePath).href);
+    await page.goto(`${pathToFileURL(filePath).href}?viewerDiagnostics=1`);
     page.setDefaultTimeout(15000);
     await expect(page.locator("html")).toHaveAttribute("data-renderer", webgl ? "webgl" : "svg");
     const layer = page.locator("#cargo-layer");
@@ -166,7 +166,7 @@ test("G5 application and actual offline export preserve layer, support and camer
       await page.getByRole("button", { name: `Chọn bó ${id}`, exact: true }).click();
       await expect(page.locator(rel)).toContainText(related);
       if (webgl) {
-        const highlights = await position(page, "#cargo-scene canvas", "data-highlight-colors");
+        const highlights = await position(page, "#cargo-scene canvas", "data-unit-colors");
         expect(highlights[related]).toBe(rel === "#cargo-above" ? "#cf1680" : "#0057d9");
       }
     }
@@ -175,7 +175,7 @@ test("G5 application and actual offline export preserve layer, support and camer
     await expect(page.locator("#cargo-above")).toContainText("B03");
     if (webgl) {
       await expect.poll(async () => {
-        const colors = await position(page, "#cargo-scene canvas", "data-highlight-colors");
+        const colors = await position(page, "#cargo-scene canvas", "data-unit-colors");
         return [colors.B02, colors.B01, colors.B03, colors.B10];
       }).toEqual(["#23212e", "#0057d9", "#cf1680", "#b9c1c5"]);
     }
@@ -290,9 +290,19 @@ test("G5 real missing support suppresses relationship colors in app and download
   await page.getByRole("button", { name: "Mở phương án", exact: true }).click();
   await page.getByTestId("unit-B02").getByRole("button").click();
   await expect(page.getByTestId("support-relations")).toContainText(/chưa xác định được/i);
+  await expect.poll(async () => (await position(page, '[data-testid="three-canvas"]', "data-meshes") as {id: string; color: string}[]).find(m => m.id === "B02")?.color).toBe("#23212e");
   await expect.poll(async () => (await position(page, '[data-testid="three-canvas"]', "data-meshes") as { color: string }[]).some(m => ["#0057d9", "#cf1680"].includes(m.color))).toBe(false);
+  await page.getByTestId("unit-B01").getByRole("button").click();
+  await expect.poll(async () => {
+    const meshes = await position(page, '[data-testid="three-canvas"]', "data-meshes") as {id: string; color: string}[];
+    return ["B01", "B02", "B10", "P05"].map(id => meshes.find(m => m.id === id)?.color);
+  }).toEqual(["#23212e", "#c76b5a", "#3a887c", "#c69b56"]);
   await page.getByRole("region", { name: "Mô hình chất xếp" }).getByRole("button", { name: "Mặt bằng" }).click();
   const appSvg = page.getByRole("img", { name: "Mặt bằng hầm và ID từng bó" });
+  await page.getByTestId("layer-filter").selectOption({label: "Đến tầng 2"});
+  await expect(appSvg.getByRole("button", {name: "Chọn B02"}).locator("rect").first()).toHaveAttribute("fill", "#cf8275");
+  await expect(appSvg.getByRole("button", {name: "Chọn B10"}).locator("rect").first()).toHaveAttribute("fill", "#388778");
+  await expect(appSvg.getByRole("button", {name: "Chọn P05"}).locator("rect").first()).toHaveAttribute("fill", "#c69b56");
   await expect(appSvg.locator('[data-support-relation]')).toHaveCount(0);
   expect(await appSvg.locator('g[role="button"] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")))).not.toEqual(expect.arrayContaining(["#0057d9"]));
   expect(await appSvg.locator('g[role="button"] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")))).not.toEqual(expect.arrayContaining(["#cf1680"]));
@@ -304,14 +314,26 @@ test("G5 real missing support suppresses relationship colors in app and download
     const context = await browser.newContext({ offline: true });
     const offline = await context.newPage();
     if (!webgl) await offline.addInitScript(noWebGL);
-    await offline.goto(pathToFileURL(path).href);
+    await offline.goto(`${pathToFileURL(path).href}?viewerDiagnostics=1`);
     await expect(offline.locator("html")).toHaveAttribute("data-renderer", webgl ? "webgl" : "svg");
     await offline.locator("summary").filter({ hasText: /^Danh sách hàng/ }).click();
     await offline.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
     await expect(offline.locator("#cargo-relations-status")).toContainText(/chưa xác định được/i);
     if (webgl) {
-      await expect.poll(async () => Object.values(await position(offline, "#cargo-scene canvas", "data-highlight-colors")).some(c => ["#0057d9", "#cf1680"].includes(String(c)))).toBe(false);
+      await expect.poll(async () => (await position(offline, "#cargo-scene canvas", "data-unit-colors")).B02).toBe("#23212e");
+      await expect.poll(async () => Object.values(await position(offline, "#cargo-scene canvas", "data-unit-colors")).some(c => ["#0057d9", "#cf1680"].includes(String(c)))).toBe(false);
+    }
+    await offline.getByRole("button", { name: "Chọn bó B01", exact: true }).click();
+    if (webgl) {
+      await expect.poll(async () => {
+        const colors = await position(offline, "#cargo-scene canvas", "data-unit-colors");
+        return [colors.B01, colors.B02, colors.B10, colors.P05];
+      }).toEqual(["#23212e", "#b9503e", "#3e8471", "#927f59"]);
     } else {
+      await offline.locator("#cargo-layer").selectOption({label: "Đến tầng 2"});
+      await expect(offline.locator('#cargo-scene g[data-unit="B02"] rect')).toHaveAttribute("fill", "#b9503e");
+      await expect(offline.locator('#cargo-scene g[data-unit="B10"] rect')).toHaveAttribute("fill", "#3e8471");
+      await expect(offline.locator('#cargo-scene g[data-unit="P05"] rect')).toHaveAttribute("fill", "#927f59");
       await expect(offline.locator('#cargo-scene [data-relation="supports"], #cargo-scene [data-relation="above"]')).toHaveCount(0);
       const fills = await offline.locator('#cargo-scene g[data-unit] rect').evaluateAll(els => els.map(el => el.getAttribute("fill")));
       expect(fills).not.toContain("#0057d9");
@@ -319,4 +341,50 @@ test("G5 real missing support suppresses relationship colors in app and download
     }
     await context.close();
   }
+});
+
+test("G5 offline keeps unrelated out-of-bounds warning and restores every color on clear", async ({ page, browser, request }, testInfo) => {
+  test.setTimeout(120_000);
+  const warned = structuredClone(plan);
+  warned.placements.find(p => p.unit_id === "B10")!.x_mm = 7000;
+  const response = await request.post("/api/snapshots", { data: { name: "G5 unrelated warning", plan: warned } });
+  expect(response.ok(), await response.text()).toBe(true);
+  const { id } = await response.json();
+  const evaluation = await (await request.get(`/api/snapshots/${id}`)).json();
+  expect(evaluation.issues.some((issue: {code: string; unit_ids: string[]}) => issue.code === "OUT_OF_BOUNDS" && issue.unit_ids.includes("B10"))).toBe(true);
+  const relation = supportRelations(evaluation.plan.placements, "B02", evaluation.issues, evaluation.issues_truncated);
+  expect(relation.known).toBe(true);
+  expect([...relation.supports]).toEqual(["B01"]);
+  expect([...relation.above]).toEqual(["B03"]);
+  await page.goto(`/#/report/${id}`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Tải HTML tương tác", exact: true }).click()]);
+  const path = testInfo.outputPath("unrelated-warning.html");
+  await download.saveAs(path);
+  const context = await browser.newContext({ offline: true });
+  const offline = await context.newPage();
+  await offline.goto(`${pathToFileURL(path).href}?viewerDiagnostics=1`);
+  await expect(offline.locator("html")).toHaveAttribute("data-renderer", "webgl");
+  const canvas = "#cargo-scene canvas";
+  await expect.poll(async () => (await position(offline, canvas, "data-unit-colors")).B10).toBe("#b9503e");
+  const before = await position(offline, canvas, "data-unit-colors");
+  expect(Object.keys(before)).toHaveLength(15);
+  const clear = offline.getByRole("button", { name: "Bỏ chọn", exact: true });
+  await expect(clear).toBeDisabled();
+  await offline.locator("summary").filter({ hasText: /^Danh sách hàng/ }).click();
+  await offline.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
+  await expect(offline.locator("#cargo-supports")).toContainText("B01");
+  await expect(offline.locator("#cargo-above")).toContainText("B03");
+  await expect.poll(async () => {
+    const colors = await position(offline, canvas, "data-unit-colors");
+    return [colors.B02, colors.B01, colors.B03, colors.B10, colors.B06];
+  }).toEqual(["#23212e", "#0057d9", "#cf1680", "#b9503e", "#b9c1c5"]);
+  await expect(clear).toBeEnabled();
+  await clear.click();
+  await expect(clear).toBeDisabled();
+  await expect.poll(() => position(offline, canvas, "data-unit-colors")).toEqual(before);
+  await expect(offline.locator("#cargo-selection")).toBeEmpty();
+  await expect(offline.locator("#cargo-supports")).toBeHidden();
+  await expect(offline.locator("#cargo-above")).toBeHidden();
+  await expect(offline.locator("#cargo-relations-status")).toBeHidden();
+  await context.close();
 });

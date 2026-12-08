@@ -106,5 +106,6 @@ export const inspectionColors = { ...relationColors, selected: selectedColor, mu
 export function highlightFor(id: string, selected: string | null, relations: ReturnType<typeof supportRelations>): keyof typeof inspectionColors | null {
   if (!selected) return null;
   if (id === selected) return "selected";
+  if (!relations.known) return null;
   return relationFor(relations, id) ?? "muted";
 }

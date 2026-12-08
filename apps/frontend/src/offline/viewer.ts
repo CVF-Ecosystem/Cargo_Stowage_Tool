@@ -303,27 +303,30 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
   const contextLost = (event: Event) => { event.preventDefault(); onLost(); };
   canvas.addEventListener("webglcontextlost", contextLost);
 
+  const diagnostics = new URLSearchParams(location.search).get("viewerDiagnostics") === "1";
   return {
     kind: "webgl",
     frame: frameView,
     draw(current, selected, relations) {
       shown = current;
-      const highlights: [string, string][] = [];
+      const unitColors = diagnostics ? new Map<string, string>() : null;
       for (const [index, box] of current.entries()) {
         cargo.setMatrixAt(index, matrices.get(box)!);
         const highlight = highlightFor(box.unit.id, selected, relations);
-        if (highlight) {
-          const hex = inspectionColors[highlight];
-          cargo.setColorAt(index, color.set(hex));
-          highlights.push([box.unit.id, hex]);
-        } else {
-          cargo.setColorAt(index, color.set(baseColorFor(box.unit, warningColorFor(box.unit, flagged))));
+        const warning = warningColorFor(box.unit, flagged);
+        const base = baseColorFor(box.unit, warning);
+        // A safety warning takes precedence over dimming an unrelated bundle.
+        const fill = highlight && !(highlight === "muted" && warning) ? inspectionColors[highlight] : base;
+        cargo.setColorAt(index, color.set(fill));
+        if (unitColors) {
+          cargo.getColorAt(index, color);
+          unitColors.set(box.unit.id, "#" + color.getHexString());
         }
       }
       cargo.instanceMatrix.needsUpdate = true;
       if (cargo.instanceColor) cargo.instanceColor.needsUpdate = true;
       cargo.count = current.length;
-      canvas.dataset.highlightColors = JSON.stringify(Object.fromEntries(highlights));
+      if (unitColors) canvas.dataset.unitColors = JSON.stringify(Object.fromEntries(unitColors));
       if (selected !== null && current.some((box) => box.unit.id === selected)) canvas.dataset.selectedUnit = selected;
       else delete canvas.dataset.selectedUnit;
       render();
@@ -504,6 +507,7 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   const side = cameraButton("side", "Nhìn mạn");
   const end = cameraButton("end", "Nhìn đầu hầm");
   cameraButton("fit", "Vừa khung");
+  const clearSelection = button(viewActions, "Bỏ chọn", () => pick(null));
   if (layers.length > 1) {
     const label = add(viewActions, "label", "Lọc tầng");
     const layerPicker = add(label, "select");
@@ -614,7 +618,7 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     draw();
   }
 
-  function pick(id: string): void {
+  function pick(id: string | null): void {
     stop();
     selected = id;
     draw();
@@ -651,6 +655,7 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     previous.disabled = step === null || step === 0;
     next.disabled = step === boxes.length;
     all.disabled = step === null;
+    clearSelection.disabled = selected === null;
     selection.textContent = unit ? `${unit.id} · ${unit.name} · ${unitStatus[unit.status]}` : "";
     const placedSelected = selected !== null && byId.has(selected);
     relationStatus.hidden = !unit || relations.known;
