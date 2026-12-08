@@ -8,8 +8,8 @@ Status: ACTIVE
 - Current mode: FREEZE
 - Active phase: FREEZE
 - Active role: SESSION_SYNC_STEWARD
-- Next allowed move: G5 technically frozen. Await owner business acceptance, decision to merge the G5 branch into main and decision on public push.
-- Parked operator checkpoint: Owner business acceptance, G5 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
+- Next allowed move: G5 remains frozen on main at merge 12aeb34. Await owner business acceptance and resolution of the G1 evidence restriction before public push.
+- Parked operator checkpoint: Owner business acceptance and public release scope for G1 evidence (G2 work order). Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G5
 
 Local Root nhận G5 theo B1. SPEC và WO SCST_3D_G5. Reviewer Claude, chủ Cargo giữ quyết định nghiệp vụ và remote. BOOTSTRAP_MIGRATION_PENDING.
@@ -25,3 +25,7 @@ Review LAW 4b83a2b đã được đối chiếu. Sửa S1–S3 ở b22a36c, kế
 ## FREEZE G5 — 08/12/2026
 
 Claude đã kiểm lại và kết luận ĐẠT tại e56e962. Local Root đóng WO. Review và tồn đọng N4–N7, N9 ở `docs/reviews/SCST_3D_G5_REVIEW.md`.
+
+## Gộp G5 vào main
+
+Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9.

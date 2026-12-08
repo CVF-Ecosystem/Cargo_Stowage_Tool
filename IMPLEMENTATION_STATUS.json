@@ -230,7 +230,12 @@
       "id": "SCST-3D-G5",
       "technicalStatus": "VERIFIED",
       "businessAcceptance": "PENDING",
-      "evidence": "docs/reviews/SCST_3D_G5_REVIEW.md"
+      "evidence": "docs/reviews/SCST_3D_G5_REVIEW.md",
+      "localMerge": {
+        "commit": "12aeb34",
+        "reviewedFreeze": "6f573b9",
+        "tree": "a26e9d78564f94f8e68001ff1db3207f9e520922"
+      }
     }
   ],
   "x_plannedSupplement": {

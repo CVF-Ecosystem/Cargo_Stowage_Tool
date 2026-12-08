@@ -14,11 +14,11 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md",
-  "nextAllowedMove": "G5 technically frozen. Await owner business acceptance, decision to merge the G5 branch into main and decision on public push.",
-  "parkedOperatorCheckpoint": "Owner business acceptance, G5 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
+  "nextAllowedMove": "G5 remains frozen on main at merge 12aeb34. Await owner business acceptance and resolution of the G1 evidence restriction before public push.",
+  "parkedOperatorCheckpoint": "Owner business acceptance and public release scope for G1 evidence (G2 work order). Prior measured-hold, M5c and M4 checkpoints remain.",
   "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
-  "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f.",
+  "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9.",
   "updatedAt": "2026-12-08",
   "activeTranche": "G5"
 }

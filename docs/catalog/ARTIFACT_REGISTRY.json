@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "updatedAt": "2026-12-08",
-  "claimBoundary": "G2–G4 accepted and locally merged. G5 technically frozen on its branch. Owner acceptance, G5 merge and public push are pending.",
+  "claimBoundary": "G2–G5 technically accepted and locally merged. G5 business acceptance and public release remain pending.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
