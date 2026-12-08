@@ -13,12 +13,12 @@
     "REVIEW",
     "FREEZE"
   ],
-  "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G3.md",
-  "nextAllowedMove": "G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote.",
-  "parkedOperatorCheckpoint": "Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
+  "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md",
+  "nextAllowedMove": "G5 technically frozen. Await owner business acceptance, decision to merge the G5 branch into main and decision on public push.",
+  "parkedOperatorCheckpoint": "Owner business acceptance, G5 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
   "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f.",
-  "updatedAt": "2026-12-07",
-  "activeTranche": "G3"
+  "updatedAt": "2026-12-08",
+  "activeTranche": "G5"
 }

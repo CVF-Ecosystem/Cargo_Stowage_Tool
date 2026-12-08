@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ProfileDetail } from "../api/client";
-import { footprint, formatMetres, type Plan, type Placement } from "../features/model";
+import { footprint, formatMetres, type Evaluation, type Plan } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import Scene from "./Scene";
 import SequencePlayback, { type OpenedSnapshot } from "./SequencePlayback";
 import { deriveSequence } from "./sequence";
+import { columnKey, columnTops, layerLabel, layerOptions, highlightFor, inspectionColors, mutedColor, relationColors, relationFor, selectedColor, supportRelations, visibleIds } from "./inspection";
 import {
   isWarnUnit,
   PIPE_BUDGET,
@@ -46,6 +47,8 @@ type Props = {
   selected: string;
   onSelect: (id: string) => void;
   issueIds: Set<string>;
+  issues?: Evaluation["issues"];
+  issuesTruncated?: Evaluation["issues_truncated"];
   packing?: PackingIndex | null;
   snapshot?: OpenedSnapshot | null;
   captureSerial?: number;
@@ -85,11 +88,29 @@ export default function Viewer(props: Props) {
     plan, snapshot.evaluation.issues, snapshot.evaluation.issues_truncated,
   ) : null, [plan, snapshot]);
   const step = playback && playback.openSerial === openSerial && !sequence?.problem ? playback.step : null;
-  const displayPlan = useMemo(() => {
-    if (!sequence || step === null) return plan;
-    const shown = new Set(sequence.order.slice(0, step));
-    return { ...plan, placements: plan.placements.filter((p) => shown.has(p.unit_id)) };
-  }, [plan, sequence, step]);
+  const [maxLayer, setMaxLayer] = useState<number | null>(null);
+  const layers = useMemo(() => layerOptions(plan.placements), [plan.placements]);
+  const layerLimit = layers.length > 1 && maxLayer !== null && layers.includes(maxLayer) ? maxLayer : null;
+  const prefix = useMemo(
+    () => sequence && step !== null ? new Set(sequence.order.slice(0, step)) : null,
+    [sequence, step],
+  );
+  const visible = useMemo(
+    () => visibleIds(plan.placements, layerLimit, prefix),
+    [plan.placements, layerLimit, prefix],
+  );
+  const displayPlan = useMemo(
+    () => layerLimit === null && prefix === null
+      ? plan
+      : { ...plan, placements: plan.placements.filter((p) => visible.has(p.unit_id)) },
+    [plan, layerLimit, prefix, visible],
+  );
+  const issues = props.issues ?? snapshot?.evaluation.issues;
+  const truncated = props.issuesTruncated ?? snapshot?.evaluation.issues_truncated;
+  const relations = useMemo(
+    () => supportRelations(plan.placements, selected || null, issues, truncated),
+    [plan.placements, selected, issues, truncated],
+  );
   const seek = useCallback((next: number | null) => {
     setPlayback(openSerial !== undefined && next !== null ? { openSerial, step: next } : null);
   }, [openSerial]);
@@ -100,7 +121,7 @@ export default function Viewer(props: Props) {
   );
   const margin = 1100;
   const unitMap = new Map(plan.units.map((u) => [u.id, u]));
-  const locatedPlacement = sequence?.problem ? plan.placements.find((p) => p.unit_id === selected) : undefined;
+  const locatedPlacement = sequence?.problem ? displayPlan.placements.find((p) => p.unit_id === selected) : undefined;
   const locatedUnit = locatedPlacement && unitMap.get(locatedPlacement.unit_id);
   let viewLeft = -margin, viewTop = -margin;
   let viewRight = plan.hold.length_mm + margin, viewBottom = plan.hold.width_mm + margin;
@@ -111,29 +132,14 @@ export default function Viewer(props: Props) {
     viewRight = Math.max(viewRight, locatedPlacement.x_mm + w + margin);
     viewBottom = Math.max(viewBottom, locatedPlacement.y_mm + h + margin);
   }
-  // Placements with the same x, y and yaw form one column (multi-layer stacking). The overlay label shows its count.
-  const columns = new Map<string, Placement[]>();
+  const columnSizes = new Map<string, number>();
   for (const p of displayPlan.placements) {
-    const k = `${p.x_mm}|${p.y_mm}|${p.yaw_deg}`;
-    columns.set(k, [...(columns.get(k) ?? []), p]);
+    const key = columnKey(p);
+    columnSizes.set(key, (columnSizes.get(key) ?? 0) + 1);
   }
-  // Lower layers are drawn first so the top placement of a column is painted over them (stable for single-layer plans).
-  const drawOrder = [...displayPlan.placements].sort((a, b) => {
+  const drawOrder = columnTops(displayPlan.placements).sort((a, b) => {
     return Number(a === locatedPlacement) - Number(b === locatedPlacement) || a.z_mm - b.z_mm;
   });
-  const stackLabels = [...columns.entries()]
-    .filter(([, items]) => items.length > 1)
-    .map(([key, items]) => {
-      const bottom = items.reduce((a, b) => (b.z_mm < a.z_mm ? b : a));
-      const [w, h] = footprint(unitMap.get(bottom.unit_id)!, bottom);
-      return {
-        key,
-        n: items.length,
-        x: bottom.x_mm + w / 2,
-        y: bottom.y_mm + h / 2 - 130,
-        selectedHere: items.some((p) => p.unit_id === selected),
-      };
-    });
   return (
     <section className="viewer-card" aria-label="Mô hình chất xếp">
       <div className="panel-heading">
@@ -171,7 +177,7 @@ export default function Viewer(props: Props) {
           onStep={seek}
           onLocate={(id) => {
             onSelect(id);
-            if (view === "3d" && plan.placements.some((p) => p.unit_id === id)) {
+            if (view === "3d" && visible.has(id)) {
               setCameraCommand((c) => ({ kind: "focus", serial: c.serial + 1 }));
             }
           }}
@@ -192,6 +198,7 @@ export default function Viewer(props: Props) {
             ghost={ghost}
             onAssetStatus={setAssetStatus}
             cargoView={cargoView}
+            relations={relations}
             packing={packing}
             onPackingInfo={packingInfoRef.current}
           />
@@ -225,8 +232,16 @@ export default function Viewer(props: Props) {
               strokeWidth="50"
             />
             {drawOrder.map((p) => {
-              const u = unitMap.get(p.unit_id)!;
+              const u = unitMap.get(p.unit_id);
+              if (!u) return null;
               const [w, h] = footprint(u, p);
+              const stackSize = columnSizes.get(columnKey(p)) ?? 1;
+              const relation = relationFor(relations, u.id);
+              const highlight = highlightFor(u.id, selected, relations);
+              const muted = highlight === "muted";
+              const hasIssue = issueIds.has(u.id);
+              const packingWarning = warnIds.has(u.id);
+              const labelColor = muted ? selectedColor : "#fff";
               return (
                 <g
                   key={u.id}
@@ -234,6 +249,7 @@ export default function Viewer(props: Props) {
                   tabIndex={0}
                   aria-label={`Chọn ${u.id}`}
                   aria-pressed={selected === u.id}
+                  data-support-relation={relation}
                   onClick={() => onSelect(u.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -250,50 +266,57 @@ export default function Viewer(props: Props) {
                     height={h}
                     rx="60"
                     fill={
-                      selected === u.id
-                        ? "#9ed7bb"
-                        : issueIds.has(u.id)
-                          ? "#cf8275"
-                          : u.kind === "BAR_BUNDLE"
-                            ? "#388778"
-                            : "#c69b56"
+                      highlight ? inspectionColors[highlight] : hasIssue
+                        ? "#cf8275"
+                        : u.kind === "BAR_BUNDLE"
+                          ? "#388778"
+                          : "#c69b56"
                     }
                     stroke={
-                      selected === u.id
-                        ? "#173e31"
-                        : warnIds.has(u.id)
-                          ? "#e07a1f"
-                          : "#ffffff"
+                      hasIssue ? "#a62221" : packingWarning ? "#e07a1f" : "#fff"
                     }
-                    strokeWidth={selected === u.id ? 65 : warnIds.has(u.id) ? 40 : 20}
-                    strokeDasharray={warnIds.has(u.id) ? "120 70" : undefined}
+                    strokeWidth={hasIssue || packingWarning ? 65 : 20}
+                    strokeDasharray={packingWarning && !hasIssue ? "120 70" : undefined}
                   />
+                  {packingWarning && hasIssue && w > 90 && h > 90 && (
+                    <rect
+                      x={p.x_mm + 45}
+                      y={p.y_mm + 45}
+                      width={w - 90}
+                      height={h - 90}
+                      rx="40"
+                      fill="none"
+                      stroke="#e07a1f"
+                      strokeWidth="40"
+                      strokeDasharray="120 70"
+                      pointerEvents="none"
+                    />
+                  )}
                   <text
                     x={p.x_mm + w / 2}
                     y={p.y_mm + h / 2 + 75}
                     textAnchor="middle"
                     fontSize="240"
-                    fill={selected === u.id ? "#173e31" : "#fff"}
+                    fill={labelColor}
                   >
                     {u.id}
                   </text>
+                  {stackSize > 1 && (
+                    <text
+                      data-testid="plan2d-stack-label"
+                      x={p.x_mm + w / 2}
+                      y={p.y_mm + h / 2 - 130}
+                      textAnchor="middle"
+                      fontSize="200"
+                      fill={labelColor}
+                      pointerEvents="none"
+                    >
+                      {`×${stackSize}`}
+                    </text>
+                  )}
                 </g>
               );
             })}
-            {stackLabels.map((s) => (
-              <text
-                key={s.key}
-                data-testid="plan2d-stack-label"
-                x={s.x}
-                y={s.y}
-                textAnchor="middle"
-                fontSize="200"
-                fill={s.selectedHere ? "#173e31" : "#fff"}
-                pointerEvents="none"
-              >
-                {`×${s.n}`}
-              </text>
-            ))}
             <text
               x={plan.hold.length_mm / 2}
               y={plan.hold.width_mm + 650}
@@ -320,7 +343,7 @@ export default function Viewer(props: Props) {
             <button
               className="icon-button"
               onClick={() =>
-                setCameraCommand((c) => ({ kind: "fit", serial: c.serial + 1 }))
+                setCameraCommand((c) => ({ kind: "initial", serial: c.serial + 1 }))
               }
               aria-label="Đặt lại góc nhìn"
             >
@@ -329,12 +352,30 @@ export default function Viewer(props: Props) {
           )}
         </div>
       </div>
-      {view === "3d" && (
-        <div className="viewer-controls" aria-label="Góc nhìn 3D">
-          {[
+      <div className="viewer-controls" aria-label="Bộ lọc và góc nhìn">
+        <div className="viewer-layer">
+          {layers.length > 1 && (
+            <label>
+              <span>Lọc tầng</span>
+              <select
+                data-testid="layer-filter"
+                value={layerLimit ?? "all"}
+                onChange={(e) => setMaxLayer(e.target.value === "all" ? null : Number(e.target.value))}
+              >
+                <option value="all">Tất cả</option>
+                {layers.map((layer) => <option key={layer} value={layer}>{layerLabel(layer)}</option>)}
+              </select>
+            </label>
+          )}
+          <span data-testid="visible-count" role="status">
+            Đang hiện {n(displayPlan.placements.length)}/{n(plan.placements.length)} bó
+          </span>
+        </div>
+        {view === "3d" && [
             ["fit", "Vừa khung"],
             ["top", "Nhìn trên"],
             ["side", "Nhìn mạn"],
+            ["end", "Nhìn đầu hầm"],
             ["focus", "Tập trung bó"],
           ].map(([kind, label]) => (
             <button
@@ -343,7 +384,7 @@ export default function Viewer(props: Props) {
               className="button secondary"
               disabled={
                 kind === "focus" &&
-                !displayPlan.placements.some((p) => p.unit_id === selected)
+                !visible.has(selected)
               }
               onClick={() =>
                 setCameraCommand((c) => ({ kind, serial: c.serial + 1 }))
@@ -352,6 +393,22 @@ export default function Viewer(props: Props) {
               {label}
             </button>
           ))}
+      </div>
+      {selected && (
+        <div className="viewer-relations" data-testid="support-relations" role="status">
+          <strong>Quan hệ đỡ của {selected}</strong>
+          {relations.known ? (
+            <>
+              <span>
+                <i className="swatch" style={{ backgroundColor: relationColors.supports }} aria-hidden="true" />
+                Bó đỡ trực tiếp · <span data-testid="direct-supports">{[...relations.supports].join(", ") || "Không có"}</span>
+              </span>
+              <span>
+                <i className="swatch" style={{ backgroundColor: relationColors.above }} aria-hidden="true" />
+                Bó phía trên cần nhấc trước · <span data-testid="bundles-above">{[...relations.above].join(", ") || "Không có"}</span>
+              </span>
+            </>
+          ) : <span>Chưa xác định được.</span>}
         </div>
       )}
       {view === "3d" && (pipePlan || packing) && (
@@ -406,21 +463,20 @@ export default function Viewer(props: Props) {
         </div>
       )}
       <div className="viewer-legend">
-        <span>
-          <i className="swatch steel" />
-          Thép thanh
-        </span>
-        <span>
-          <i className="swatch pipe" />
-          Thép ống
-        </span>
-        <span>
-          <i className="swatch selected" />
-          Đang chọn
-        </span>
+        {selected ? (
+          <>
+            <span><i className="swatch" style={{ backgroundColor: selectedColor }} aria-hidden="true" />Bó đang chọn</span>
+            <span><i className="swatch" style={{ backgroundColor: mutedColor }} aria-hidden="true" />Bó khác</span>
+          </>
+        ) : (
+          <>
+            <span><i className="swatch steel" aria-hidden="true" />Thép thanh</span>
+            <span><i className="swatch pipe" aria-hidden="true" />Thép ống</span>
+          </>
+        )}
         {cargoView !== "ENVELOPE" && view === "3d" && packing && (
           <span>
-            <i className="swatch derived-pipe" />
+            {!selected && <i className="swatch derived-pipe" aria-hidden="true" />}
             Ống dẫn xuất (không phải số đo)
           </span>
         )}
@@ -428,6 +484,12 @@ export default function Viewer(props: Props) {
           <span>
             <i className="swatch warn-outline" />
             Chỉ khối bao (cảnh báo)
+          </span>
+        )}
+        {issueIds.size > 0 && (
+          <span>
+            <i className="swatch issue-outline" aria-hidden="true" />
+            Có lỗi kiểm tra
           </span>
         )}
         <span className="legend-end">Khối bao bó hàng · cm</span>

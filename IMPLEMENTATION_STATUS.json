@@ -16,7 +16,12 @@
     "SUP-01, SUP-02A, SUP-02B and SUP-03 verified technically (merges 569c7ee, de2aeea, 164dce5): cargo revisions and recheck, generic vessel profiles with landmark/GLB-bounds verified transform and append-only user profiles, derived RECT/HEX packing with envelope fallback and three cargo views. Packing is DERIVED, not measured; OD-only revisions do not mark plans for recheck. Only one real vessel (VINAFCO268, hold ESTIMATED). Integration check before M2d is next; observations O2-O9 are owned follow-up.",
     "CVF development adoption is being prioritized at DESIGN: kit/local document receipts exist, automatic local pre-commit hook absent in current inspection; hosted CI and live agent-governance proof not established by this task. No full adoption claim.",
     "M2d report export verified technically (merge 690fcc7): shared report model, stdlib XLSX and printable A4 page (PDF via browser print); owner confirmed the sample XLSX opens in Excel (05-11). Multi-layer reports add layer/support columns and the MULTI_LAYER notice.",
-    "G2-01 saved snapshot playback passed independent technical review. G3/G4 passed independent technical review. On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote."
+    "G2-01 saved snapshot playback passed independent technical review. G3/G4 passed independent technical review. On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote.",
+    "G5-N4. Ca sup03 budget có thể chạy chậm khi máy tải nặng. Lượt kiểm lần 2 đạt. Theo dõi ở làn bảo trì bài kiểm.",
+    "G5-N5. Ca một bó được hai bó đỡ đã kiểm ở mức hàm. Có thể bổ sung ca trình duyệt xác nhận cả hai bó đỡ cùng được tô.",
+    "G5-N6. Trong ứng dụng, khi còn 0 bó hiện, bài kiểm xác nhận giá trị camera hữu hạn. Còn thiếu đối chiếu trục nhìn như ở file offline.",
+    "G5-N7. Màu xám #b9c1c5 trên nền #eaf0ed còn nhạt (tương phản khoảng 1,6:1).",
+    "G5-N9. Trong WebGL offline, màu chọn hoặc màu quan hệ đè màu cảnh báo trên chính bó đang chọn, bó đỡ trực tiếp hoặc bó cần nhấc trước. Hành vi có từ trước S1. Cảnh báo vẫn hiện bằng chữ trong danh sách lỗi. Viền cảnh báo là một hướng cải tiến."
   ],
   "evidence": [
     "docs/project/PROJECT_STATUS.md",
@@ -113,7 +118,9 @@
     "docs/work_orders/SCST_3D_G3.md",
     "docs/reviews/SCST_3D_G3_EVIDENCE/pre-dispatch.json",
     "docs/reviews/SCST_3D_G3_EVIDENCE/worker-return.md",
-    "docs/reviews/SCST_3D_G4_REVIEW.md"
+    "docs/reviews/SCST_3D_G4_REVIEW.md",
+    "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
+    "docs/reviews/SCST_3D_G5_REVIEW.md"
   ],
   "updatedAt": "2026-12-07",
   "x_verifiedMilestones": [
@@ -218,6 +225,12 @@
       "technicalStatus": "VERIFIED",
       "businessAcceptance": "PENDING",
       "evidence": "docs/reviews/SCST_3D_G2_REVIEW.md"
+    },
+    {
+      "id": "SCST-3D-G5",
+      "technicalStatus": "VERIFIED",
+      "businessAcceptance": "PENDING",
+      "evidence": "docs/reviews/SCST_3D_G5_REVIEW.md"
     }
   ],
   "x_plannedSupplement": {
@@ -262,5 +275,5 @@
     "nextSpecification": "CVF-DEV for evidenced gaps",
     "continuationReview": "docs/reviews/SCST_CVF_DEV_APPLICATION_RECONCILIATION.md"
   },
-  "activeTranche": "G3"
+  "activeTranche": "G5"
 }

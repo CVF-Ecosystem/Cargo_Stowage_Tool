@@ -6,13 +6,15 @@ import { profileBody, type ProfileDetail } from "../api/client";
 import { dimensions, footprint, type Plan } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import { packingFor } from "../features/packing";
+import { frameCargo } from "./cargoCamera";
+import { highlightFor, inspectionColors, relationFor, type supportRelations } from "./inspection";
 import {
   buildPacking,
   isWarnUnit,
   ISSUE_COLOR,
   PIPE_BUDGET,
   PIPE_COLOR,
-  SELECTED_COLOR,
+  WARN_COLOR,
   packingUsable,
   type BoxMode,
   type CargoView,
@@ -26,6 +28,7 @@ type Props = {
   selected: string;
   onSelect: (id: string) => void;
   issueIds: Set<string>;
+  relations: ReturnType<typeof supportRelations>;
   onFailure: () => void;
   cameraCommand: { kind: string; serial: number };
   shipVisible: boolean;
@@ -37,7 +40,7 @@ type Props = {
   captureSerial?: number;
   onCapture?: (dataUrl: string) => void;
 };
-type Item = { mesh: T.Mesh; signature: string };
+type Item = { mesh: T.Mesh; outline: T.LineBasicMaterial; signature: string };
 type State = {
   scene: T.Scene;
   renderer: T.WebGLRenderer;
@@ -81,6 +84,27 @@ type State = {
 };
 const diagnostic = () =>
   new URLSearchParams(window.location.search).get("viewerDiagnostics") === "1";
+
+const inspectionTints = Object.fromEntries(
+  Object.entries(inspectionColors).map(([role, color]) => [role, parseInt(color.slice(1), 16)]),
+);
+const issueOutlineTint = 0xa62221;
+
+function bundleTint(props: Props, id: string, baseTint: number): number {
+  const highlight = highlightFor(id, props.selected, props.relations);
+  if (highlight) return inspectionTints[highlight];
+  return props.issueIds.has(id) ? ISSUE_COLOR : baseTint;
+}
+
+function itemBounds(item: Item): T.Box3 {
+  const { width, height, depth } = (item.mesh.geometry as T.BoxGeometry).parameters;
+  const half = new T.Vector3(width, height, depth).multiplyScalar(0.5);
+  return new T.Box3(
+    item.mesh.position.clone().sub(half),
+    item.mesh.position.clone().add(half),
+  );
+}
+
 export default function Scene(props: Props) {
   const host = useRef<HTMLDivElement>(null),
     state = useRef<State | null>(null),
@@ -181,12 +205,15 @@ export default function Scene(props: Props) {
       s.renders++;
       if (!diagnostic()) return;
       canvas.dataset.meshes = JSON.stringify(
-        Array.from(s.items, ([id, { mesh }]) => {
+        Array.from(s.items, ([id, { mesh, outline }]) => {
           mesh.updateMatrixWorld(true);
           const box = new T.Box3().setFromObject(mesh, true),
             p = (mesh.geometry as T.BoxGeometry).parameters;
           return {
             id,
+            color: `#${(mesh.material as T.MeshStandardMaterial).color.getHexString()}`,
+            outlineColor: `#${outline.color.getHexString()}`,
+            relation: relationFor(latest.current.relations, id),
             uuid: mesh.uuid,
             position: mesh.position.toArray(),
             dimensions: [p.width, p.height, p.depth],
@@ -244,6 +271,9 @@ export default function Scene(props: Props) {
             };
           }),
         );
+        canvas.dataset.packingColors = JSON.stringify(
+          Object.fromEntries(s.packRanges.map(({ id, color }) => [id, `#${color.toString(16).padStart(6, "0")}`])),
+        );
       }
       const materialData: {
         name: string;
@@ -291,12 +321,10 @@ export default function Scene(props: Props) {
       }
     };
     s.tint = () => {
-      const { selected, issueIds } = latest.current,
-        dirty = new Set<T.InstancedMesh>(),
+      const dirty = new Set<T.InstancedMesh>(),
         c = new T.Color();
       for (const r of s.packRanges) {
-        const color =
-          r.id === selected ? SELECTED_COLOR : issueIds.has(r.id) ? ISSUE_COLOR : PIPE_COLOR;
+        const color = bundleTint(latest.current, r.id, PIPE_COLOR);
         if (color === r.color || !r.mesh.instanceColor) continue;
         r.color = color;
         c.set(color);
@@ -333,55 +361,22 @@ export default function Scene(props: Props) {
       }
     };
     s.fit = (kind) => {
-      let box = new T.Box3();
+      const box = new T.Box3();
       if (kind === "focus") {
         const item = s.items.get(latest.current.selected);
         if (!item) return;
-        const p = (item.mesh.geometry as T.BoxGeometry).parameters,
-          half = new T.Vector3(p.width, p.height, p.depth).multiplyScalar(0.5);
-        box.set(
-          item.mesh.position.clone().sub(half),
-          item.mesh.position.clone().add(half),
-        );
-      } else {
+        box.copy(itemBounds(item));
+      } else if (kind === "initial") {
         box.setFromObject(hold);
         box.union(new T.Box3().setFromObject(cargo));
         if (s.ship && s.ship.visible)
           box.union(new T.Box3().setFromObject(s.ship));
+      } else {
+        for (const item of s.items.values()) box.union(itemBounds(item));
+        if (box.isEmpty()) box.setFromObject(hold);
       }
       if (box.isEmpty()) return;
-      const center = box.getCenter(new T.Vector3()),
-        size = box.getSize(new T.Vector3()),
-        half = size.clone().multiplyScalar(0.5);
-      const direction = (
-        kind === "top"
-          ? new T.Vector3(0, 1, 0.0001)
-          : kind === "side"
-            ? new T.Vector3(0, 0, 1)
-            : new T.Vector3(0.83, 0.95, 1.05)
-      ).normalize();
-      const horizontal = new T.Vector3()
-        .crossVectors(new T.Vector3(0, 1, 0), direction)
-        .normalize();
-      if (horizontal.lengthSq() < 0.1) horizontal.set(1, 0, 0);
-      const vertical = new T.Vector3()
-        .crossVectors(direction, horizontal)
-        .normalize();
-      const project = (v: T.Vector3) =>
-        Math.abs(v.x) * half.x +
-        Math.abs(v.y) * half.y +
-        Math.abs(v.z) * half.z;
-      const tv = Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
-        th = tv * Math.max(camera.aspect, 0.01),
-        distance =
-          (Math.max(project(vertical) / tv, project(horizontal) / th) +
-            project(direction)) *
-            1.18 +
-          0.1;
-      camera.position.copy(center).addScaledVector(direction, distance);
-      camera.near = Math.max(0.01, distance / 10000);
-      camera.far = Math.max(100, distance + size.length() * 4);
-      camera.updateProjectionMatrix();
+      const { center, distance } = frameCargo(camera, box, kind === "initial" ? "fit" : kind);
       controls.target.copy(center);
       controls.maxDistance = Math.max(100, distance * 8);
       controls.update();
@@ -536,14 +531,15 @@ export default function Scene(props: Props) {
           }),
         );
         mesh.userData = { id: u.id, kind: u.kind };
+        const outline = new T.LineBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.45,
+        });
         mesh.add(
           new T.LineSegments(
             new T.EdgesGeometry(mesh.geometry),
-            new T.LineBasicMaterial({
-              color: 0xffffff,
-              transparent: true,
-              opacity: 0.45,
-            }),
+            outline,
           ),
         );
         for (const f of [-0.3, 0.3]) {
@@ -561,7 +557,7 @@ export default function Scene(props: Props) {
           mesh.add(band);
         }
         s.cargo.add(mesh);
-        item = { mesh, signature };
+        item = { mesh, outline, signature };
         s.items.set(u.id, item);
       }
       item.mesh.position.set(
@@ -570,16 +566,12 @@ export default function Scene(props: Props) {
         p.y_mm / 1000 + dy / 2 - W / 2,
       );
       const m = item.mesh.material as T.MeshStandardMaterial;
-      m.color.set(
-        u.id === props.selected
-          ? 0x9ed7bb
-          : props.issueIds.has(u.id)
-            ? 0xc76b5a
-            : u.kind === "BAR_BUNDLE"
-              ? 0x3a887c
-              : 0xc69b56,
-      );
-      m.emissive.set(u.id === props.selected ? 0x234f39 : 0);
+      const baseTint = u.kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56;
+      m.color.set(bundleTint(props, u.id, baseTint));
+      const issue = props.issueIds.has(u.id);
+      const packingWarning = isWarnUnit(props.packing ?? null, u);
+      item.outline.color.set(issue ? issueOutlineTint : packingWarning ? WARN_COLOR : 0xffffff);
+      item.outline.opacity = issue || packingWarning ? 1 : 0.45;
     }
     for (const [id, item] of s.items)
       if (!keep.has(id)) {
@@ -589,9 +581,9 @@ export default function Scene(props: Props) {
       }
     s.restyle();
     s.tint();
-    if (changedContext) s.fit("fit");
+    if (changedContext) s.fit("initial");
     else s.render();
-  }, [props.plan, props.selected, props.issueIds]);
+  }, [props.plan, props.selected, props.issueIds, props.relations, props.packing]);
   // Cargo view (D4): rebuilds only the s.pack group. Never touches the renderer, scene, GLB, camera or selection.
   // It reruns for a new view / packing / plan units+placements, and for a new selection only while budget-capped.
   useEffect(() => {
@@ -637,7 +629,7 @@ export default function Scene(props: Props) {
       view,
       bundles,
       selected: props.selected,
-      issueIds: props.issueIds,
+      colorFor: (id) => bundleTint(props, id, PIPE_COLOR),
       camera: s.camera,
     });
     build.objects.forEach((o) => s.pack.add(o));
@@ -647,6 +639,7 @@ export default function Scene(props: Props) {
     s.packModes = build.modes;
     s.packInfo = build.info;
     s.restyle();
+    s.tint();
     s.render();
     latest.current.onPackingInfo?.(build.info);
   }, [
@@ -721,7 +714,7 @@ export default function Scene(props: Props) {
           });
         }
         latest.current.onAssetStatus("Mô hình minh họa đã tải.");
-        if (s.interaction === interactionAtRequest) s.fit("fit");
+        if (s.interaction === interactionAtRequest) s.fit("initial");
         else s.render();
       },
       undefined,
@@ -774,8 +767,8 @@ export default function Scene(props: Props) {
   }, [props.shipVisible, props.ghost]);
   useEffect(() => {
     const s = state.current;
-    if (s) {
-      if (props.cameraCommand.serial) s.interaction++;
+    if (s && props.cameraCommand.serial) {
+      s.interaction++;
       s.fit(props.cameraCommand.kind);
     }
   }, [props.cameraCommand]);

@@ -521,10 +521,6 @@ h1 {
 .pipe {
   background: #c69b56;
 }
-.selected {
-  background: #9ed7bb;
-  border: 1px solid #6b9d7e;
-}
 .legend-end {
   margin-left: auto;
   color: #9aa291;
@@ -1253,7 +1249,32 @@ tbody tr:hover {
 
 .comparison-panel { overflow-wrap: anywhere; }
 
-.viewer-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
+.viewer-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.65rem; }
+
+.viewer-layer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.viewer-layer label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.viewer-layer select { width: auto; max-width: 100%; }
+.viewer-relations {
+  display: grid;
+  gap: 6px;
+  margin-top: 0.65rem;
+  line-height: 1.45;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.viewer-relations .swatch { margin-right: 6px; }
 
 .sequence-panel {
   border: 1px solid #dfe6d8;
@@ -1325,6 +1346,7 @@ tbody tr:hover {
 .viewer-legend { flex-wrap: wrap; }
 .swatch.derived-pipe { background: #7f98a8; border-radius: 50%; }
 .swatch.warn-outline { background: transparent; border: 1px solid #e07a1f; }
+.swatch.issue-outline { background: transparent; border: 1px solid #a62221; }
 /* SUP-03 D5: derived packing in table, bundle panel and Dữ liệu hàng */
 .packing-info { margin: 8px 0; padding: 8px 10px; border-left: 4px solid #5f8f7c; background: #f2f7f4; overflow-wrap: anywhere; }
 .packing-info.packing-envelope_only, .packing-warn { border-left-color: #d9822b; background: #fff4e8; }

@@ -27,6 +27,9 @@ function finiteCamera(camera: Camera) {
 function corners(min: number[], max: number[]): number[][] {
   return [0, 1].flatMap((x) => [0, 1].flatMap((y) => [0, 1].map((z) => [x ? max[0] : min[0], y ? max[1] : min[1], z ? max[2] : min[2]])));
 }
+function meshCorners(meshes: Mesh[]): number[][] {
+  return meshes.flatMap(mesh => corners(mesh.position.map((v, i) => v - mesh.dimensions[i] / 2), mesh.position.map((v, i) => v + mesh.dimensions[i] / 2)));
+}
 function multiply(matrix: number[], point: number[]): number[] {
   const p = [...point, 1];
   return [0, 1, 2, 3].map((row) => matrix[row] * p[0] + matrix[row + 4] * p[1] + matrix[row + 8] * p[2] + matrix[row + 12] * p[3]);
@@ -74,6 +77,9 @@ test("synthetic scene keeps canvas, camera and unchanged cargo mesh through edit
   await page.getByTestId("unit-ST-001").getByRole("button").click();
   await canvas(page).scrollIntoViewIfNeeded();
   const initialCamera = await attribute<Camera>(page, "camera-state");
+  const hold = demo.plan.hold;
+  const holdCorners = corners([-hold.length_mm / 2000, -0.14, -hold.width_mm / 2000], [hold.length_mm / 2000, hold.height_mm / 1000, hold.width_mm / 2000]);
+  assertFramed(initialCamera, holdCorners);
   const box = (await canvas(page).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -92,13 +98,11 @@ test("synthetic scene keeps canvas, camera and unchanged cargo mesh through edit
   await page.getByRole("button", { name: "Nhìn trên" }).click();
   const top = await attribute<Camera>(page, "camera-state");
   finiteCamera(top);
-  const hold = demo.plan.hold;
-  const holdCorners = corners([-hold.length_mm / 2000, -0.14, -hold.width_mm / 2000], [hold.length_mm / 2000, hold.height_mm / 1000, hold.width_mm / 2000]);
-  assertFramed(top, holdCorners);
+  assertFramed(top, meshCorners(await attribute<Mesh[]>(page, "meshes")));
   await page.getByRole("button", { name: "Nhìn mạn" }).click();
   const side = await attribute<Camera>(page, "camera-state");
   finiteCamera(side);
-  assertFramed(side, holdCorners);
+  assertFramed(side, meshCorners(await attribute<Mesh[]>(page, "meshes")));
   expect(side.position).not.toEqual(top.position);
   await page.getByRole("button", { name: "Tập trung bó" }).click();
   const focused = await attribute<Camera>(page, "camera-state");
@@ -109,7 +113,7 @@ test("synthetic scene keeps canvas, camera and unchanged cargo mesh through edit
   await page.getByRole("button", { name: "Vừa khung" }).click();
   const fitted = await attribute<Camera>(page, "camera-state");
   finiteCamera(fitted);
-  assertFramed(fitted, corners([-hold.length_mm / 2000, -0.14, -hold.width_mm / 2000], [hold.length_mm / 2000, hold.height_mm / 1000, hold.width_mm / 2000]));
+  assertFramed(fitted, meshCorners(await attribute<Mesh[]>(page, "meshes")));
   await page.getByRole("button", { name: "Đặt lại góc nhìn" }).click();
   await sameCanvas(page);
   await page.screenshot({ path: evidencePath("sup01-synthetic-desktop.png"), fullPage: true });
@@ -161,8 +165,7 @@ test("VINAFCO material, visibility and case changes preserve one GLB and scene w
   assertFramed(focused, corners(focusedMesh.position.map((v, i) => v - focusedMesh.dimensions[i] / 2), focusedMesh.position.map((v, i) => v + focusedMesh.dimensions[i] / 2)));
   await page.getByRole("button", { name: "Vừa khung" }).click();
   const fitted = await attribute<Camera>(page, "camera-state");
-  const vessel = await attribute<{ min: number[]; max: number[] }>(page, "vessel-bounds");
-  assertFramed(fitted, corners(vessel.min, vessel.max));
+  assertFramed(fitted, meshCorners(await attribute<Mesh[]>(page, "meshes")));
   await page.getByRole("region", { name: "Mô hình chất xếp" }).screenshot({ path: evidencePath("sup01-source-scene.png") });
   await page.screenshot({ path: evidencePath("sup01-source-desktop.png"), fullPage: true });
 });
@@ -230,8 +233,7 @@ test("mobile fit and WebGL context loss retain usable 2D selection with no horiz
   finiteCamera(camera);
   const size = await canvas(page).evaluate((element) => [element.clientWidth, element.clientHeight]);
   expect(camera.aspect).toBeCloseTo(size[0] / size[1], 5);
-  const hold = demo.plan.hold;
-  assertFramed(camera, corners([-hold.length_mm / 2000, -0.14, -hold.width_mm / 2000], [hold.length_mm / 2000, hold.height_mm / 1000, hold.width_mm / 2000]));
+  assertFramed(camera, meshCorners(await attribute<Mesh[]>(page, "meshes")));
   await page.getByRole("button", { name: "Nhìn trên" }).click();
   finiteCamera(await attribute<Camera>(page, "camera-state"));
   await canvas(page).evaluate((element) => element.dispatchEvent(new Event("webglcontextlost", { cancelable: true })));

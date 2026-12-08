@@ -88,6 +88,10 @@
     "SCST-3D-G3": {
       "path": "docs/specs/SCST_3D_G2.md",
       "heading": "## Tiêu chí nghiệm thu theo mốc"
+    },
+    "SCST-3D-G5": {
+      "path": "docs/specs/SCST_3D_G5.md",
+      "heading": "## G5 acceptance"
     }
   }
 }

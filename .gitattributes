@@ -2,3 +2,6 @@
 archive/** -text
 docs/reference/** -text
 docs/project/SCST_Roadmap_Ban_Dau_Tool_First.md -text
+
+# Preserve the exact downloaded HTML and its inline CSP digest.
+docs/reviews/SCST_3D_G5_EVIDENCE/*.html binary

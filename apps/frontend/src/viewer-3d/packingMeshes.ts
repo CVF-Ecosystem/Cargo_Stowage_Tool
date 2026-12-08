@@ -8,7 +8,6 @@ export type CargoView = "ENVELOPE" | "SIMPLIFIED" | "DETAILED";
 export const PIPE_BUDGET = 60000;
 export const RING_BUDGET = 120000;
 export const RADIAL_SEGMENTS = 12;
-export const SELECTED_COLOR = 0x9ed7bb;
 export const ISSUE_COLOR = 0xc76b5a;
 export const PIPE_COLOR = 0x7f98a8;
 export const WARN_COLOR = 0xe07a1f;
@@ -192,20 +191,17 @@ export type PackBuild = {
 };
 
 const um = (n: number) => n / 1e6;
-const colorOf = (id: string, selected: string, issueIds: Set<string>) =>
-  id === selected ? SELECTED_COLOR : issueIds.has(id) ? ISSUE_COLOR : PIPE_COLOR;
-
 type KeyData = { od: number; wall: number; tubes: number; rings: number };
 
 export function buildPacking(args: {
   view: CargoView;
   bundles: PackBundle[];
   selected: string;
-  issueIds: Set<string>;
+  colorFor: (id: string) => number;
   camera: T.Camera;
 }): PackBuild {
   const t0 = performance.now();
-  const { view, bundles, selected, issueIds, camera } = args;
+  const { view, bundles, selected, colorFor, camera } = args;
   const byId = new Map(bundles.map((b) => [b.id, b]));
   const modes = new Map<string, BoxMode>();
   const objects: T.Object3D[] = [],
@@ -315,7 +311,7 @@ export function buildPacking(args: {
   const place = (b: PackBundle, core: PackingCore, slot: { mesh: T.InstancedMesh; next: number }, rings: boolean) => {
     const alongX = lengthAlongX(b.yaw),
       length = um(core.length_um),
-      color = colorOf(b.id, selected, issueIds),
+      color = colorFor(b.id),
       start = slot.next;
     colour.set(color);
     for (const [y, z] of core.pipe_centres_um) {
