@@ -5,13 +5,18 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: FREEZE
-- Active phase: FREEZE
-- Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md
+- Current mode: BUILD
+- Active phase: BUILD
+- Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md
 
-G5 — G5 remains frozen on main at merge 12aeb34. Await owner business acceptance and resolution of the G1 evidence restriction before public push. Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9.
+Build G6-01 through G6-03 under the admitted order and return synthetic evidence for independent review.
 
 ## Current operator boundary
+
+Owner business acceptance and future G6 merge/public push. Prior measured-hold, M5c and M4 checkpoints remain.
+
+### Lịch sử G5
+
 
 G2-01 đạt review độc lập, xem `docs/reviews/SCST_3D_G2_REVIEW.md`. G3 mở 07/12/2026 lúc 17:47. On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. G is technically closed. Await owner business acceptance and the owner decision on pushing to the PUBLIC Cargo remote. Xem `docs/work_orders/SCST_3D_G3.md`. Owner business acceptance and public release scope for G1 evidence (G2 work order). Prior measured-hold, M5c and M4 checkpoints remain.
 

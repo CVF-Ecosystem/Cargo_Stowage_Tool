@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "updatedAt": "2026-12-08",
-  "claimBoundary": "G2–G5 technically accepted and locally merged. G5 business acceptance and public release remain pending.",
+  "claimBoundary": "G5 frozen, merged and pushed. G6 in development.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -63,9 +63,9 @@
     {
       "id": "continuity-initial-handoff",
       "family": "continuity",
-      "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md",
+      "path": "CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md",
       "status": "ACTIVE",
-      "description": "Active G5 handoff."
+      "description": "Active G6 handoff."
     },
     {
       "id": "truth-implementation-status",
@@ -262,6 +262,20 @@
       "path": "docs/reviews/SCST_3D_G5_REVIEW.md",
       "status": "ACTIVE",
       "description": "G5 independent technical acceptance, backlog and owner checkpoints."
+    },
+    {
+      "id": "spec-3d-g6",
+      "path": "docs/specs/SCST_3D_G6.md",
+      "family": "implementation_truth",
+      "status": "ACTIVE",
+      "description": "G6 presentation specification."
+    },
+    {
+      "id": "order-3d-g6",
+      "path": "docs/work_orders/SCST_3D_G6.md",
+      "family": "implementation_truth",
+      "status": "ACTIVE",
+      "description": "G6 presentation work order."
     }
   ]
 }

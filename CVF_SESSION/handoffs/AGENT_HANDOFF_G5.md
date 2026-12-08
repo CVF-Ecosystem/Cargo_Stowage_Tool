@@ -1,6 +1,6 @@
 # Cargo G5 — kiểm tra bố trí hàng
 
-Status: ACTIVE
+Status: HISTORICAL
 
 ## Current State
 
