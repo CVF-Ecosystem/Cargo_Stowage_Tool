@@ -5,11 +5,11 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: REVIEW
-- Active phase: REVIEW
+- Current mode: BUILD
+- Active phase: BUILD
 - Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G5.md
 
-G5 — Claude rechecks G5 S1–S3 at b22a36c and the regenerated evidence before Local Root considers FREEZE.
+G5 — Repair G5 S4-S6 and return tested offline export evidence to Claude.
 
 ## Current operator boundary
 

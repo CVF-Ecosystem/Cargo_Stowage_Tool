@@ -5,10 +5,10 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: REVIEW
-- Active phase: REVIEW
-- Active role: REVIEWER
-- Next allowed move: Claude rechecks G5 S1–S3 at b22a36c and the regenerated evidence before Local Root considers FREEZE.
+- Current mode: BUILD
+- Active phase: BUILD
+- Active role: IMPLEMENTATION_WORKER
+- Next allowed move: Repair G5 S4-S6 and return tested offline export evidence to Claude.
 - Parked operator checkpoint: Owner business acceptance and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G5
 

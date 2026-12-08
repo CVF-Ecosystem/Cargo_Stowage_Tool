@@ -1,9 +1,9 @@
 # Cargo G5 — work order
 
-Status: COMPLETE_PENDING_REVIEW
+Status: DISPATCH_READY
 dispatchKind: REWORK
 reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
-reviewerLocalRepairBasis: S1 and S2 change the visual selection design and floor numbering across the application and exported HTML.
+reviewerLocalRepairBasis: S4 and S5 change color precedence and add offline deselection. S6 needs positive rendered-color evidence.
 unchangedObjective: YES
 unchangedDesign: NO
 unchangedPaths: YES
@@ -14,7 +14,7 @@ evidenceDetermined: YES
 focusedVerification: Verify selection colors and missing support on both renderers of each delivery, then run the full regression suite.
 Owner: Local Root Cargo
 Risk: R2
-Base: 6dc49f7 (G5 ban đầu từ 23a9649)
+Base: 1cdbf2f (G5 ban đầu từ 23a9649)
 
 ## Quyền và phạm vi
 
@@ -25,6 +25,10 @@ B1, yêu cầu ngày 07/12 và SPEC docs/specs/SCST_3D_G5.md. BUILD trong apps/f
 LAW `4b83a2b`, review SHA-256 `16bd3d89a323d18627575183f06fc8ced1e8f937b36929c003807c989e82f64a`. Codex thực hiện S1–S3, N2, N3 trong trần còn lại; chỉ Claude kiểm độc lập sau khi có file xuất và ảnh mới. S3 dùng snapshot SUPPORT_MISSING trên DB tạm. Hướng dẫn, mã băm và thời gian ghi vào phần bổ sung worker-return.
 
 **G5-N1.** Việc từ chối bó đỡ cùng tầng là chủ ý. Backend tính tầng cần có bằng tầng cao nhất của các bó đỡ cộng một, bất kể thứ tự bản ghi. Sai chỉ số sinh `LAYER_INDEX_INVALID` (`services/backend/app/domain/rules/__init__.py:90–92`). Đây là kiểm riêng với kiểm cao độ mặt trên ở dòng 73–76. Ca `zero` trong `tests/backend/test_m3a_rules.py:180–187` đặt bó trên đúng cao độ nhưng khai cùng tầng với bó đỡ, kết quả là DRAFT có cảnh báo. Snapshot lỗi vẫn xem được; trình tự chỉ mở khi quan hệ đã kiểm hợp lệ.
+
+## HOLD tại 1cdbf2f và quyết định sửa S4–S6
+
+Review LAW `7d9bf45`, SHA-256 `1f5ba68345de522e1e7791091d409a008163fae9357577c04832c19d648aee62`. S1 đã dùng màu xám cho tất cả bó ngoài tập quan hệ, kể cả khi tập này rỗng do thiếu dữ liệu. WebGL offline lại không có viền cảnh báo hay cách bỏ chọn. Bài kiểm chỉ tìm màu quan hệ, nên bỏ lọt hai lỗi. Lượt sửa tách việc chưa biết quan hệ khỏi quan hệ đã biết, bảo toàn màu cảnh báo ở bó bị làm mờ, bổ sung bỏ chọn và kiểm cả trạng thái trước, trong, sau khi chọn. Để tránh đạt giả do cập nhật bất đồng bộ, chỉ kiểm trạng thái âm sau khi thấy B02 đã đổi màu. Claude kiểm độc lập trước FREEZE. N4 thuộc làn bảo trì riêng.
 
 ## Checker Source Read-Ahead Block
 
@@ -74,20 +78,20 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét bản xuất và bằng chứng, xác định phần cần sửa hoặc chuyển review."
     }
   },
-  "phase": "REVIEW",
+  "phase": "DISPATCH",
   "action": {
-    "kind": "REVIEW",
+    "kind": "IMPLEMENT",
     "selected": [
       "G5-01",
       "G5-02",
       "G5-03",
       "G5-04"
     ],
-    "owner": "Claude independent reviewer",
+    "owner": "Codex Local Root Cargo",
     "output": "docs/reviews/SCST_3D_G5_EVIDENCE/worker-return.md",
-    "budgetMinutes": 121,
+    "budgetMinutes": 104,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 150 phút gồm sửa sau review.",
-    "next": "Claude checks the regenerated evidence and repair commit before FREEZE."
+    "next": "Return S4-S6 to Claude before FREEZE."
   },
   "rows": [
     {
