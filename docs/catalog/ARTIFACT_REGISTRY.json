@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "updatedAt": "2026-12-09",
-  "claimBoundary": "G5 frozen, merged and pushed. G6 technically frozen on its branch; Cargo 3D PARKED until real-product use.",
+  "claimBoundary": "G5 frozen, merged and pushed. G6 frozen, merged and pushed on main at 5d9332f; Cargo 3D PARKED until real-product use.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",

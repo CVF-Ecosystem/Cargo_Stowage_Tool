@@ -243,7 +243,17 @@
       "id": "SCST-3D-G6",
       "technicalStatus": "VERIFIED",
       "businessAcceptance": "PENDING",
-      "evidence": "docs/reviews/SCST_3D_G6_REVIEW.md"
+      "evidence": "docs/reviews/SCST_3D_G6_REVIEW.md",
+      "localMerge": {
+        "commit": "5d9332f",
+        "reviewedFreeze": "e5235e3",
+        "tree": "b82441e50b9406d44c9a73ffd1bada088a47f2f3"
+      },
+      "publicPush": {
+        "remote": "origin",
+        "branch": "main",
+        "commit": "5d9332ffbba3074003cbe961921aebef4a577abe"
+      }
     }
   ],
   "x_plannedSupplement": {

@@ -9,13 +9,13 @@ Memory class: POINTER_RECORD
 - Active phase: FREEZE
 - Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md
 
-G6 technically frozen. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6.
+G6 merged and pushed on main at 5d9332f. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6.
 
 [Tồn đọng và điều kiện mở lại mảng 3D](docs/reviews/SCST_3D_G6_REVIEW.md).
 
 ## Current operator boundary
 
-Owner business acceptance, G6 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
+Owner business acceptance. Prior measured-hold, M5c and M4 checkpoints remain.
 
 ### Lịch sử G5
 

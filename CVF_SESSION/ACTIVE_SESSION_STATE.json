@@ -14,11 +14,11 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md",
-  "nextAllowedMove": "G6 technically frozen. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6.",
-  "parkedOperatorCheckpoint": "Owner business acceptance, G6 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
+  "nextAllowedMove": "G6 merged and pushed on main at 5d9332f. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6.",
+  "parkedOperatorCheckpoint": "Owner business acceptance. Prior measured-hold, M5c and M4 checkpoints remain.",
   "activeRole": "SESSION_SYNC_STEWARD",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
-  "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9.",
+  "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9. On 2026-12-09 the owner approved G6. Merge 5d9332f on main has parents 0c2fe02 and e5235e3 and the same tree as FREEZE e5235e3. Published to Cargo origin/main.",
   "updatedAt": "2026-12-09",
   "activeTranche": "G6"
 }
