@@ -1,0 +1,131 @@
+{
+  "method": "offline file URLs; one headless Chromium; fresh offline contexts; 1440x1100; warmup G5/G6 then ABBA ABBA; cargo-renderer-ready mark after two animation frames; no throttling",
+  "timestamp": "2026-12-09T00:44:15.962Z",
+  "browser": "156.0.8078.4",
+  "platform": "win32",
+  "release": "10.0.26300",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-1240P",
+  "fixtureSha256": "9793047126d816f4121f881d8f28a841cb806141bdc29483bf481ce9930f777e",
+  "embeddedDataSha256": "7c3db7778eafba24ce210411c8cf8e10b4daf88c1a20d081c8452a9ca1a3812d",
+  "units": 2000,
+  "scriptSha256": {
+    "G5": "ca8a3e3ff4044b8476b49d44d78a06a8f3d8b56b5937b23c15184e95b25ad74b",
+    "G6": "bc7f3a9cd927560f6decac3d832854162dcbb5adefbb49846979f2e619a134e7"
+  },
+  "htmlBytes": {
+    "G5": 1426252,
+    "G6": 1440060
+  },
+  "samples": [
+    {
+      "name": "G5",
+      "phase": "warmup",
+      "ms": 1786.8999999761581,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G6",
+      "phase": "warmup",
+      "ms": 457,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G5",
+      "phase": "measured",
+      "ms": 430.60000002384186,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G6",
+      "phase": "measured",
+      "ms": 416.3000000715256,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G6",
+      "phase": "measured",
+      "ms": 413.3000000715256,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G5",
+      "phase": "measured",
+      "ms": 395.5,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G5",
+      "phase": "measured",
+      "ms": 387.5,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G6",
+      "phase": "measured",
+      "ms": 400.10000002384186,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G6",
+      "phase": "measured",
+      "ms": 529,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    },
+    {
+      "name": "G5",
+      "phase": "measured",
+      "ms": 499.89999997615814,
+      "renderer": "webgl",
+      "visible": "2000",
+      "canvas": true,
+      "errors": [],
+      "networkAttempts": []
+    }
+  ],
+  "medianMs": {
+    "G5": 413.05000001192093,
+    "G6": 414.8000000715256
+  },
+  "changePercent": 0.4236775352993938,
+  "embeddedDataBytes": 850391,
+  "fixtureFileBytes": 1413326,
+  "fixtureFileSha256": "9793047126d816f4121f881d8f28a841cb806141bdc29483bf481ce9930f777e",
+  "fixtureSha256Meaning": "SHA-256 of UTF-8 fixture text after trim; embedded projection derived with production deriveSequence",
+  "source": "G5 saved synthetic export shell and G6 production IIFE with identical synthetic 2000-unit projection; four measured runs/version after warmup."
+}

@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "continuityContract": "cvf.downstreamContinuityContract@1.0.0",
   "projectName": "Cargo_Stowage_Tool",
-  "currentMode": "BUILD",
-  "activePhase": "BUILD",
+  "currentMode": "REVIEW",
+  "activePhase": "REVIEW",
   "phaseModel": [
     "INTAKE",
     "DESIGN",
@@ -14,11 +14,11 @@
     "FREEZE"
   ],
   "activeHandoff": "CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md",
-  "nextAllowedMove": "Build G6-01 through G6-03 under the admitted order and return synthetic evidence for independent review.",
+  "nextAllowedMove": "Claude independently reviews G6 at c657b34 with its synthetic evidence before FREEZE.",
   "parkedOperatorCheckpoint": "Owner business acceptance and future G6 merge/public push. Prior measured-hold, M5c and M4 checkpoints remain.",
-  "activeRole": "IMPLEMENTATION_WORKER",
+  "activeRole": "REVIEWER",
   "roleRoute": "ORCHESTRATOR_WORKER_INDEPENDENT_REVIEW",
   "x-localMerge": "On 2026-12-07 the owner approved the local merge. Claude merged codex/g2-sequence-playback into main with --no-ff at b891b05; its Git tree matches the reviewed FREEZE commit 5fa595f. Owner approved G5. Claude merged codex/g5-3d-view-controls into main with --no-ff at 12aeb34. The merge tree matches FREEZE 6f573b9.",
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-09",
   "activeTranche": "G6"
 }

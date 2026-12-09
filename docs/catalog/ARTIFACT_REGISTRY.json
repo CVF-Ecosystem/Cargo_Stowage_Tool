@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
-  "updatedAt": "2026-12-08",
-  "claimBoundary": "G5 frozen, merged and pushed. G6 in development.",
+  "updatedAt": "2026-12-09",
+  "claimBoundary": "G5 frozen, merged and pushed. G6 implementation returned for independent review.",
   "artifacts": [
     {
       "id": "schema-artifact-registry",
@@ -276,6 +276,13 @@
       "family": "implementation_truth",
       "status": "ACTIVE",
       "description": "G6 presentation work order."
+    },
+    {
+      "id": "evidence-3d-g6",
+      "family": "governed_artifact_family",
+      "path": "docs/reviews/SCST_3D_G6_EVIDENCE",
+      "description": "Synthetic G6 downloads, screenshots, performance measurements and owner instructions.",
+      "status": "ACTIVE"
     }
   ]
 }
