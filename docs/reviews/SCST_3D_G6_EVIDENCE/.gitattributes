@@ -1,0 +1,5 @@
+# Downloaded files and measurements are verified byte-for-byte by OUTPUTS.sha256.
+*.html binary
+*.png binary
+*.svg -text
+*.json -text

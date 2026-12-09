@@ -92,6 +92,10 @@
     "SCST-3D-G5": {
       "path": "docs/specs/SCST_3D_G5.md",
       "heading": "## G5 acceptance"
+    },
+    "SCST-3D-G6": {
+      "path": "docs/specs/SCST_3D_G6.md",
+      "heading": "## G6 acceptance"
     }
   }
 }
