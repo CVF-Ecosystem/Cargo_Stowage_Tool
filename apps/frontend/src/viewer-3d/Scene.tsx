@@ -7,10 +7,11 @@ import { dimensions, footprint, type Plan } from "../features/model";
 import type { PackingIndex } from "../features/packing";
 import { packingFor } from "../features/packing";
 import { frameCargo } from "./cargoCamera";
+import type { createPalette } from "./presentation";
+import { panelLabels } from "./reportSheet";
 import { highlightFor, inspectionColors, relationFor, type supportRelations } from "./inspection";
 import {
   buildPacking,
-  isWarnUnit,
   ISSUE_COLOR,
   PIPE_BUDGET,
   PIPE_COLOR,
@@ -27,7 +28,11 @@ type Props = {
   profile: ProfileDetail | null;
   selected: string;
   onSelect: (id: string) => void;
+  onPoint: (id: string | null) => void;
+  palette?: ReturnType<typeof createPalette>;
+  captureViewsRef?: { current: (() => CapturePanel[]) | null };
   issueIds: Set<string>;
+  warnIds: ReadonlySet<string>;
   relations: ReturnType<typeof supportRelations>;
   onFailure: () => void;
   cameraCommand: { kind: string; serial: number };
@@ -40,7 +45,15 @@ type Props = {
   captureSerial?: number;
   onCapture?: (dataUrl: string) => void;
 };
-type Item = { mesh: T.Mesh; outline: T.LineBasicMaterial; signature: string };
+export type CapturePanel = { label: string; image: HTMLCanvasElement };
+
+type Item = {
+  mesh: T.Mesh;
+  outline: T.LineBasicMaterial;
+  warningOutline: T.LineSegments<T.EdgesGeometry, T.LineBasicMaterial> | null;
+  packingWarning: boolean;
+  signature: string;
+};
 type State = {
   scene: T.Scene;
   renderer: T.WebGLRenderer;
@@ -58,6 +71,7 @@ type State = {
   packDeps: {
     view: CargoView;
     packing: PackingIndex | null;
+    warnIds: ReadonlySet<string>;
     units: Plan["units"];
     placements: Plan["placements"];
     hold: string;
@@ -68,6 +82,7 @@ type State = {
   disposePack: () => void;
   ship: T.Object3D | null;
   items: Map<string, Item>;
+  pickBoxes: T.Mesh[];
   originals: Map<T.Mesh, T.Material | T.Material[]>;
   clones: Set<T.Material>;
   assetKey: string;
@@ -89,11 +104,14 @@ const inspectionTints = Object.fromEntries(
   Object.entries(inspectionColors).map(([role, color]) => [role, parseInt(color.slice(1), 16)]),
 );
 const issueOutlineTint = 0xa62221;
+const HOVER_INTERVAL_MS = 48;
 
 function bundleTint(props: Props, id: string, baseTint: number): number {
   const highlight = highlightFor(id, props.selected, props.relations);
   if (highlight) return inspectionTints[highlight];
-  return props.issueIds.has(id) ? ISSUE_COLOR : baseTint;
+  if (props.issueIds.has(id)) return ISSUE_COLOR;
+  const color = props.palette?.color(id);
+  return color ? parseInt(color.slice(1), 16) : baseTint;
 }
 
 function itemBounds(item: Item): T.Box3 {
@@ -185,6 +203,7 @@ export default function Scene(props: Props) {
       disposePack: () => {},
       ship: null,
       items: new Map(),
+      pickBoxes: [],
       originals: new Map(),
       clones: new Set(),
       assetKey: "",
@@ -205,7 +224,7 @@ export default function Scene(props: Props) {
       s.renders++;
       if (!diagnostic()) return;
       canvas.dataset.meshes = JSON.stringify(
-        Array.from(s.items, ([id, { mesh, outline }]) => {
+        Array.from(s.items, ([id, { mesh, outline, packingWarning, warningOutline }]) => {
           mesh.updateMatrixWorld(true);
           const box = new T.Box3().setFromObject(mesh, true),
             p = (mesh.geometry as T.BoxGeometry).parameters;
@@ -213,6 +232,9 @@ export default function Scene(props: Props) {
             id,
             color: `#${(mesh.material as T.MeshStandardMaterial).color.getHexString()}`,
             outlineColor: `#${outline.color.getHexString()}`,
+            warningOutlineColor: packingWarning
+              ? `#${(warningOutline?.visible ? warningOutline.material : outline).color.getHexString()}`
+              : null,
             relation: relationFor(latest.current.relations, id),
             uuid: mesh.uuid,
             position: mesh.position.toArray(),
@@ -360,21 +382,23 @@ export default function Scene(props: Props) {
         mesh.material = clone;
       }
     };
-    s.fit = (kind) => {
+    const boundsFor = (kind: string) => {
       const box = new T.Box3();
       if (kind === "focus") {
         const item = s.items.get(latest.current.selected);
-        if (!item) return;
-        box.copy(itemBounds(item));
+        if (item) box.copy(itemBounds(item));
       } else if (kind === "initial") {
         box.setFromObject(hold);
         box.union(new T.Box3().setFromObject(cargo));
-        if (s.ship && s.ship.visible)
-          box.union(new T.Box3().setFromObject(s.ship));
+        if (s.ship && s.ship.visible) box.union(new T.Box3().setFromObject(s.ship));
       } else {
         for (const item of s.items.values()) box.union(itemBounds(item));
         if (box.isEmpty()) box.setFromObject(hold);
       }
+      return box;
+    };
+    s.fit = (kind) => {
+      const box = boundsFor(kind);
       if (box.isEmpty()) return;
       const { center, distance } = frameCargo(camera, box, kind === "initial" ? "fit" : kind);
       controls.target.copy(center);
@@ -382,6 +406,35 @@ export default function Scene(props: Props) {
       controls.update();
       s.render();
     };
+    const captureViews = (): CapturePanel[] => {
+      const focus = s.items.has(latest.current.selected) ? latest.current.selected : null;
+      const labels = panelLabels(focus);
+      const angles = ["top", "side", "end", focus ? "focus" : "fit"];
+      const size = renderer.getSize(new T.Vector2());
+      const width = 720, height = 420;
+      const captureCamera = camera.clone();
+      captureCamera.aspect = width / height;
+      try {
+        renderer.setSize(width, height, false);
+        return angles.map((kind, index) => {
+          frameCargo(captureCamera, boundsFor(kind), kind);
+          renderer.render(scene, captureCamera);
+          // Copy this frame synchronously, before WebGL clears the drawing buffer.
+          const image = document.createElement("canvas");
+          image.width = canvas.width;
+          image.height = canvas.height;
+          const context = image.getContext("2d");
+          if (!context) throw new Error("Không tạo được khung ảnh PNG.");
+          context.drawImage(canvas, 0, 0);
+          return { label: labels[index], image };
+        });
+      } finally {
+        renderer.setSize(size.x, size.y, false);
+        s.render();
+      }
+    };
+    const captureViewsRef = latest.current.captureViewsRef;
+    if (captureViewsRef) captureViewsRef.current = captureViews;
     const resize = () => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -395,36 +448,76 @@ export default function Scene(props: Props) {
     observer.observe(el);
     controls.addEventListener("change", s.render);
     let start = { x: 0, y: 0 };
+    let pendingPoint: { x: number; y: number } | null = null;
+    let hoverTimer: number | undefined;
+    let pointed: string | null = null;
+    let hoverRaycasts = 0;
+    let hoverRaycastMaxMs = 0;
+    const measureHover = diagnostic();
+    if (measureHover) {
+      canvas.dataset.hoverRaycasts = "0";
+      canvas.dataset.hoverRaycastMaxMs = "0";
+    }
+    const ray = new T.Raycaster();
+    const point = new T.Vector2();
+    const pick = (x: number, y: number, includePipeDetail: boolean) => {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      point.set(((x - r.left) / r.width) * 2 - 1, (-(y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(point, camera);
+      // Hover uses the bundle envelopes to avoid walking tens of thousands of derived pipe instances.
+      // A deliberate click keeps the existing detailed-geometry picking behaviour.
+      const targets = includePipeDetail && s.packMeshes.length ? [...s.pickBoxes, ...s.packMeshes] : s.pickBoxes;
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (!hit) return null;
+      // Pipe/ring instances map back to their bundle; boxes carry the bundle id directly.
+      return (hit.instanceId !== undefined
+        ? (hit.object.userData.owners as string[])[hit.instanceId]
+        : hit.object.userData.id as string | undefined) ?? null;
+    };
+    const reportPoint = (id: string | null) => {
+      if (pointed === id) return;
+      pointed = id;
+      latest.current.onPoint(id);
+    };
+    const clearPoint = () => {
+      if (hoverTimer !== undefined) window.clearTimeout(hoverTimer);
+      hoverTimer = undefined;
+      pendingPoint = null;
+      reportPoint(null);
+    };
     const down = (ev: PointerEvent) => {
       s.interaction++;
       start = { x: ev.clientX, y: ev.clientY };
+      clearPoint();
     };
     const wheel = () => {
       s.interaction++;
+      clearPoint();
     };
     const up = (ev: PointerEvent) => {
       if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 5) return;
-      const r = canvas.getBoundingClientRect(),
-        ray = new T.Raycaster();
-      ray.setFromCamera(
-        new T.Vector2(
-          ((ev.clientX - r.left) / r.width) * 2 - 1,
-          (-(ev.clientY - r.top) / r.height) * 2 + 1,
-        ),
-        camera,
-      );
-      const hit = ray.intersectObjects(
-        [...Array.from(s.items.values(), (v) => v.mesh), ...s.packMeshes],
-        false,
-      )[0];
-      if (hit) {
-        // Pipe/ring instances map back to their bundle; boxes carry the bundle id directly.
-        const id =
-          hit.instanceId !== undefined
-            ? (hit.object.userData.owners as string[])[hit.instanceId]
-            : hit.object.userData.id;
-        if (id) latest.current.onSelect(id);
-      }
+      const id = pick(ev.clientX, ev.clientY, true);
+      if (id) latest.current.onSelect(id);
+    };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerType !== "mouse" || ev.buttons) return;
+      pendingPoint = { x: ev.clientX, y: ev.clientY };
+      if (hoverTimer !== undefined) return;
+      hoverTimer = window.setTimeout(() => {
+        hoverTimer = undefined;
+        if (!pendingPoint) return;
+        const started = measureHover ? performance.now() : 0;
+        const id = pick(pendingPoint.x, pendingPoint.y, false);
+        if (measureHover) {
+          hoverRaycasts++;
+          hoverRaycastMaxMs = Math.max(hoverRaycastMaxMs, performance.now() - started);
+          canvas.dataset.hoverRaycasts = String(hoverRaycasts);
+          canvas.dataset.hoverRaycastMaxMs = hoverRaycastMaxMs.toFixed(2);
+        }
+        pendingPoint = null;
+        reportPoint(id);
+      }, HOVER_INTERVAL_MS);
     };
     const lost = (ev: Event) => {
       ev.preventDefault();
@@ -433,6 +526,9 @@ export default function Scene(props: Props) {
     canvas.addEventListener("wheel", wheel);
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerleave", clearPoint);
+    canvas.addEventListener("pointercancel", clearPoint);
     canvas.addEventListener("webglcontextlost", lost);
     resize();
     return () => {
@@ -443,6 +539,11 @@ export default function Scene(props: Props) {
       canvas.removeEventListener("wheel", wheel);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerleave", clearPoint);
+      canvas.removeEventListener("pointercancel", clearPoint);
+      clearPoint();
+      if (captureViewsRef?.current === captureViews) captureViewsRef.current = null;
       canvas.removeEventListener("webglcontextlost", lost);
       if (s.ship) {
         s.ghost(false);
@@ -557,7 +658,7 @@ export default function Scene(props: Props) {
           mesh.add(band);
         }
         s.cargo.add(mesh);
-        item = { mesh, outline, signature };
+        item = { mesh, outline, signature, warningOutline: null, packingWarning: false };
         s.items.set(u.id, item);
       }
       item.mesh.position.set(
@@ -569,9 +670,18 @@ export default function Scene(props: Props) {
       const baseTint = u.kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56;
       m.color.set(bundleTint(props, u.id, baseTint));
       const issue = props.issueIds.has(u.id);
-      const packingWarning = isWarnUnit(props.packing ?? null, u);
+      const packingWarning = props.warnIds.has(u.id);
+      item.packingWarning = packingWarning;
       item.outline.color.set(issue ? issueOutlineTint : packingWarning ? WARN_COLOR : 0xffffff);
       item.outline.opacity = issue || packingWarning ? 1 : 0.45;
+      if (issue && packingWarning && !item.warningOutline) {
+        const geometry = new T.EdgesGeometry(item.mesh.geometry);
+        const line = new T.LineSegments(geometry, new T.LineBasicMaterial({ color: WARN_COLOR }));
+        line.scale.setScalar(1.04);
+        item.mesh.add(line);
+        item.warningOutline = line;
+      }
+      if (item.warningOutline) item.warningOutline.visible = issue && packingWarning;
     }
     for (const [id, item] of s.items)
       if (!keep.has(id)) {
@@ -579,11 +689,12 @@ export default function Scene(props: Props) {
         s.dispose(item.mesh);
         s.items.delete(id);
       }
+    s.pickBoxes = Array.from(s.items.values(), (item) => item.mesh);
     s.restyle();
     s.tint();
     if (changedContext) s.fit("initial");
     else s.render();
-  }, [props.plan, props.selected, props.issueIds, props.relations, props.packing]);
+  }, [props.plan, props.selected, props.issueIds, props.relations, props.warnIds, props.palette]);
   // Cargo view (D4): rebuilds only the s.pack group. Never touches the renderer, scene, GLB, camera or selection.
   // It reruns for a new view / packing / plan units+placements, and for a new selection only while budget-capped.
   useEffect(() => {
@@ -598,13 +709,14 @@ export default function Scene(props: Props) {
       prev &&
       prev.view === view &&
       prev.packing === packing &&
+      prev.warnIds === props.warnIds &&
       prev.units === units &&
       prev.placements === placements &&
       prev.hold === hold &&
       (!s.packInfo?.capped || prev.selected === props.selected)
     )
       return;
-    s.packDeps = { view, packing, units, placements, hold, selected: props.selected };
+    s.packDeps = { view, packing, warnIds: props.warnIds, units, placements, hold, selected: props.selected };
     const { plan } = props,
       unitMap = new Map(plan.units.map((u) => [u.id, u])),
       bundles: PackBundle[] = [];
@@ -618,7 +730,7 @@ export default function Scene(props: Props) {
       bundles.push({
         id: u.id,
         core: packingUsable(core) ? core : null,
-        warn: isWarnUnit(packing, u),
+        warn: props.warnIds.has(u.id),
         min: item.mesh.position.clone().addScaledVector(size, -0.5),
         size,
         yaw: p.yaw_deg,
@@ -645,6 +757,7 @@ export default function Scene(props: Props) {
   }, [
     props.cargoView,
     props.packing,
+    props.warnIds,
     props.plan.units,
     props.plan.placements,
     props.plan.hold.length_mm,

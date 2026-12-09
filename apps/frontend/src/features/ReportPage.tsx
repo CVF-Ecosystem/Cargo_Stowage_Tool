@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getPlanReport, getVesselProfile, openSnapshot, type PlanReport, type ProfileDetail } from "../api/client";
 import { downloadOfflineReport } from "../offline/download";
 import Viewer from "../viewer-3d/Viewer";
+import { saveSheet, sheetDisclaimer } from "../viewer-3d/reportSheet";
 import { displayTime, type Evaluation } from "./model";
 import { getRevisionPacking, indexPacking, planRevisionId, type PackingIndex } from "./packing";
 
@@ -10,8 +11,6 @@ type ReportUnit = Report["units"][number];
 type ReportPacking = NonNullable<ReportUnit["packing"]>;
 type FieldStatus = Report["hold"]["status"];
 
-const NO_ISSUES = new Set<string>();
-const NOOP = () => {};
 const AUTO_CAPTURE_MS = 2500;
 
 const FIELD_LABEL: Record<FieldStatus, string> = {
@@ -198,9 +197,51 @@ export default function ReportPage({ id }: { id: string }) {
   const [packing, setPacking] = useState<PackingIndex | null>(null);
   const [webglOk, setWebglOk] = useState(hasWebgl);
   const [captureSerial, setCaptureSerial] = useState(0);
+  const [sheetCaptureSerial, setSheetCaptureSerial] = useState(0);
+  const [selected, setSelected] = useState("");
   const [image, setImage] = useState("");
+  const [sheetImage, setSheetImage] = useState("");
+  const [sheetError, setSheetError] = useState("");
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const sheetRef = useRef<HTMLCanvasElement | null>(null);
   const onWebglUnavailable = useCallback(() => setWebglOk(false), []);
   const onCapture = useCallback((dataUrl: string) => setImage(dataUrl), []);
+  const onSheetError = useCallback((error: unknown) => {
+    setSheetBusy(false);
+    setSheetError(errorText(error, "Không tạo được bộ ảnh PNG."));
+  }, []);
+  const onSheetCapture = useCallback((canvas: HTMLCanvasElement) => {
+    const preview = canvas.toDataURL("image/png");
+    if (!preview.startsWith("data:image/png")) throw new Error("Không thể mã hóa ảnh PNG.");
+    sheetRef.current = canvas;
+    setSheetImage(preview);
+    setSheetBusy(false);
+  }, []);
+  const downloadSheet = async () => {
+    if (!sheetRef.current) return;
+    setSheetError("");
+    try {
+      await saveSheet(sheetRef.current, `cargo-${id}-bo-anh.png`);
+    } catch (error) {
+      onSheetError(error);
+    }
+  };
+  const issueIds = useMemo(() => new Set([
+    ...(evaluation?.affected_unit_ids ?? []),
+    ...(evaluation?.issues.flatMap((issue) => issue.unit_ids) ?? []),
+  ]), [evaluation]);
+  const reportEnvelopeWarnings = useMemo(() => new Map(
+    (report?.units ?? []).flatMap((unit) => unit.packing?.status === "ENVELOPE_ONLY"
+      ? [[unit.id, unit.packing.reason_codes] as const] : []),
+  ), [report]);
+  const snapshot = useMemo(() => report && evaluation ? {
+    id, name: report.header.plan_name,
+    schemaVersion: report.header.schema_version,
+    cargoRevision: planRevisionId(evaluation.plan),
+    holdEstimated: report.hold.status === "ESTIMATED",
+    evaluation,
+    openSerial: 0,
+  } : null, [id, report, evaluation]);
 
   useEffect(() => {
     let live = true;
@@ -506,48 +547,64 @@ export default function ReportPage({ id }: { id: string }) {
 
       <section className="report-section" aria-labelledby="report-3d-title">
         <h2 id="report-3d-title">Hình 3D minh họa</h2>
-        {webglOk ? (
-          <figure className="report-3d" data-testid="report-3d">
-            {evaluation ? (
-              <div className="no-print report-live-viewer">
-                <Viewer
-                  plan={evaluation.plan}
-                  profile={profile}
-                  selected=""
-                  onSelect={NOOP}
-                  issueIds={NO_ISSUES}
-                  packing={packing}
-                  captureSerial={captureSerial}
-                  onCapture={onCapture}
-                  onWebglUnavailable={onWebglUnavailable}
-                />
-              </div>
-            ) : evaluationError ? (
-              <p className="report-alert" role="alert">
-                {evaluationError}
-              </p>
-            ) : (
-              <p role="status">Đang dựng hình 3D…</p>
-            )}
-            <div className="no-print report-3d-actions">
+        <figure className="report-3d" data-testid="report-3d">
+          {evaluation ? (
+            <div className="no-print report-live-viewer">
+              <Viewer
+                plan={evaluation.plan}
+                profile={profile}
+                selected={selected}
+                onSelect={setSelected}
+                issueIds={issueIds}
+                packing={packing}
+                reportEnvelopeWarnings={reportEnvelopeWarnings}
+                snapshot={snapshot}
+                prefer2d={!webglOk}
+                captureSerial={captureSerial}
+                onCapture={onCapture}
+                onWebglUnavailable={onWebglUnavailable}
+                sheetCaptureSerial={sheetCaptureSerial}
+                onSheetCapture={onSheetCapture}
+                onSheetError={onSheetError}
+              />
+            </div>
+          ) : evaluationError ? (
+            <p className="report-alert" role="alert">{evaluationError}</p>
+          ) : (
+            <p role="status">Đang dựng hình 3D…</p>
+          )}
+          <div className="no-print report-3d-actions">
+            {webglOk && (
               <button type="button" className="button secondary" disabled={!evaluation} onClick={() => setCaptureSerial((c) => c + 1)}>
                 Chụp ảnh 3D
               </button>
-            </div>
-            {image ? (
-              <img data-testid="report-3d-image" alt="Ảnh minh họa 3D của phương án" src={image} />
-            ) : (
-              <p className="no-print" role="status">
-                {evaluation ? "Chưa có ảnh 3D; bấm Chụp ảnh 3D." : ""}
-              </p>
             )}
-            <figcaption>Ảnh minh họa 3D từ viewer (không phải bản vẽ kỹ thuật).</figcaption>
-          </figure>
-        ) : (
-          <p data-testid="report-3d-missing">
-            Không có ảnh 3D: trình duyệt không hỗ trợ WebGL; các phần còn lại của báo cáo vẫn đầy đủ.
-          </p>
-        )}
+            <button type="button" className="button secondary" disabled={!evaluation || sheetBusy} onClick={() => {
+              setSheetError("");
+              setSheetBusy(true);
+              setSheetCaptureSerial((serial) => serial + 1);
+            }}>
+              {sheetBusy ? "Đang chụp bộ ảnh…" : "Chụp bộ ảnh"}
+            </button>
+            {sheetImage && <button type="button" className="button secondary" onClick={() => void downloadSheet()}>Tải ảnh PNG</button>}
+          </div>
+          {sheetError && <p className="report-alert no-print" data-testid="report-sheet-error" role="alert">{sheetError}</p>}
+          {sheetImage && (
+            <img data-testid="report-sheet-image" alt={`Bộ ảnh bốn góc của phương án. ${sheetDisclaimer}`} src={sheetImage} />
+          )}
+          {!webglOk ? (
+            <p data-testid="report-3d-missing">
+              Không có ảnh 3D: trình duyệt không hỗ trợ WebGL; các phần còn lại của báo cáo vẫn đầy đủ.
+            </p>
+          ) : image ? (
+            <img data-testid="report-3d-image" alt="Ảnh minh họa 3D của phương án" src={image} />
+          ) : (
+            <p className="no-print" role="status">
+              {evaluation ? "Chưa có ảnh 3D; bấm Chụp ảnh 3D." : ""}
+            </p>
+          )}
+          {webglOk && <figcaption>Ảnh minh họa 3D từ viewer (không phải bản vẽ kỹ thuật).</figcaption>}
+        </figure>
       </section>
 
       <section className="report-section" aria-labelledby="report-units-title">

@@ -1,8 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ProfileDetail } from "../api/client";
-import { footprint, formatMetres, type Evaluation, type Plan } from "../features/model";
-import type { PackingIndex } from "../features/packing";
-import Scene from "./Scene";
+import { dimensions, footprint, formatMetres, type Evaluation, type Plan } from "../features/model";
+import { packingFor, type PackingIndex } from "../features/packing";
+import Scene, { type CapturePanel } from "./Scene";
+import { cardRows, createPalette, modeLabels, renderCard, type ColorMode } from "./presentation";
+import { projectSvg } from "./reportProjection";
+import { createReportSheet, panelLabels, svgImage } from "./reportSheet";
 import SequencePlayback, { type OpenedSnapshot } from "./SequencePlayback";
 import { deriveSequence } from "./sequence";
 import { columnKey, columnTops, layerLabel, layerOptions, highlightFor, inspectionColors, mutedColor, relationColors, relationFor, selectedColor, supportRelations, visibleIds } from "./inspection";
@@ -16,6 +19,28 @@ import {
 
 const count = new Intl.NumberFormat("vi-VN");
 const n = (v: number) => count.format(v);
+const noIssues: Evaluation["issues"] = [];
+const svgKindColors = { bar: "#388778", pipe: "#c69b56" };
+
+function svgLabelColor(fill: string) {
+  const channel = (start: number) => {
+    const value = parseInt(fill.slice(start, start + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) > 0.25 ? selectedColor : "#fff";
+}
+
+function BundleCard({ rows }: { rows: ReturnType<typeof cardRows> | null }) {
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (rows && content.current) renderCard(content.current, rows);
+  }, [rows]);
+  return (
+    <aside className="bundle-card" data-testid="bundle-card" aria-label="Thông tin bó hàng" hidden={!rows}>
+      <div ref={content} />
+    </aside>
+  );
+}
 
 // Status line for the cargo view. Counts come from the scene's last build (derived geometry, not measurements).
 function packingStatus(
@@ -50,15 +75,20 @@ type Props = {
   issues?: Evaluation["issues"];
   issuesTruncated?: Evaluation["issues_truncated"];
   packing?: PackingIndex | null;
+  reportEnvelopeWarnings?: ReadonlyMap<string, string[]>;
   snapshot?: OpenedSnapshot | null;
   captureSerial?: number;
   onCapture?: (dataUrl: string) => void;
   onWebglUnavailable?: () => void;
+  prefer2d?: boolean;
+  sheetCaptureSerial?: number;
+  onSheetCapture?: (canvas: HTMLCanvasElement) => void;
+  onSheetError?: (error: unknown) => void;
 };
 
 export default function Viewer(props: Props) {
-  const [view, setView] = useState<"3d" | "2d">("3d");
-  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<"3d" | "2d">(props.prefer2d ? "2d" : "3d");
+  const [failed, setFailed] = useState(Boolean(props.prefer2d));
   const [cameraCommand, setCameraCommand] = useState({
     kind: "fit",
     serial: 0,
@@ -75,24 +105,32 @@ export default function Viewer(props: Props) {
         : info,
     ),
   );
-  const failureRef = useRef(() => {
+  const [colorMode, setColorMode] = useState<ColorMode>("kind");
+  const [pointed, setPointed] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const sceneCapture = useRef<(() => CapturePanel[]) | null>(null);
+  const handledCapture = useRef(0);
+  const onFailure = useCallback(() => {
     setFailed(true);
     setView("2d");
     props.onWebglUnavailable?.();
-  });
+  }, [props.onWebglUnavailable]);
   const { plan, selected, onSelect, issueIds } = props;
   const snapshot = props.snapshot && props.snapshot.evaluation.plan === plan ? props.snapshot : null;
   const openSerial = snapshot?.openSerial;
   const [playback, setPlayback] = useState<{ openSerial: number; step: number } | null>(null);
-  const sequence = useMemo(() => snapshot ? deriveSequence(
-    plan, snapshot.evaluation.issues, snapshot.evaluation.issues_truncated,
-  ) : null, [plan, snapshot]);
-  const step = playback && playback.openSerial === openSerial && !sequence?.problem ? playback.step : null;
+  const issues = props.issues ?? snapshot?.evaluation.issues ?? noIssues;
+  const truncated = props.issuesTruncated ?? snapshot?.evaluation.issues_truncated;
+  const sequence = useMemo(() => deriveSequence(plan, issues, truncated), [plan, issues, truncated]);
+  const sequenceProblem = sequence.problem ?? (sequence.order.length ? null : "Chưa có bó nào trong trình tự xếp.");
+  const mode = colorMode === "sequence" && sequenceProblem ? "kind" : colorMode;
+  const step = playback && playback.openSerial === openSerial && !sequence.problem ? playback.step : null;
   const [maxLayer, setMaxLayer] = useState<number | null>(null);
   const layers = useMemo(() => layerOptions(plan.placements), [plan.placements]);
   const layerLimit = layers.length > 1 && maxLayer !== null && layers.includes(maxLayer) ? maxLayer : null;
   const prefix = useMemo(
-    () => sequence && step !== null ? new Set(sequence.order.slice(0, step)) : null,
+    () => step !== null ? new Set(sequence.order.slice(0, step)) : null,
     [sequence, step],
   );
   const visible = useMemo(
@@ -105,8 +143,6 @@ export default function Viewer(props: Props) {
       : { ...plan, placements: plan.placements.filter((p) => visible.has(p.unit_id)) },
     [plan, layerLimit, prefix, visible],
   );
-  const issues = props.issues ?? snapshot?.evaluation.issues;
-  const truncated = props.issuesTruncated ?? snapshot?.evaluation.issues_truncated;
   const relations = useMemo(
     () => supportRelations(plan.placements, selected || null, issues, truncated),
     [plan.placements, selected, issues, truncated],
@@ -115,13 +151,55 @@ export default function Viewer(props: Props) {
     setPlayback(openSerial !== undefined && next !== null ? { openSerial, step: next } : null);
   }, [openSerial]);
   const packing = props.packing ?? null;
-  const pipePlan = plan.units.some((u) => u.source_ref?.group_id);
-  const warnIds = new Set(
-    plan.units.filter((u) => isWarnUnit(packing, u)).map((u) => u.id),
+  const pipePlan = useMemo(() => plan.units.some((u) => u.source_ref?.group_id), [plan.units]);
+  const { reportEnvelopeWarnings } = props;
+  const warnIds = useMemo(() => new Set(
+    plan.units.filter((u) => reportEnvelopeWarnings?.has(u.id) || isWarnUnit(packing, u)).map((u) => u.id),
+  ), [plan.units, packing, reportEnvelopeWarnings]);
+  const unitMap = useMemo(() => new Map(plan.units.map((u) => [u.id, u])), [plan.units]);
+  const placementMap = useMemo(() => new Map(plan.placements.map((p) => [p.unit_id, p])), [plan.placements]);
+  const placedUnits = useMemo(() => plan.units.filter((u) => placementMap.has(u.id)), [plan.units, placementMap]);
+  const palette = useMemo(
+    () => createPalette(mode, placedUnits, sequence.order, view === "2d" ? svgKindColors : undefined),
+    [mode, placedUnits, sequence.order, view],
   );
+  const fillFor = useCallback((id: string) => {
+    const highlight = highlightFor(id, selected, relations);
+    if (highlight) return inspectionColors[highlight];
+    return issueIds.has(id) ? "#cf8275" : palette.color(id);
+  }, [selected, relations, issueIds, palette]);
+  const selectAndOpen = useCallback((id: string) => {
+    setPointed(null);
+    setFocused(null);
+    onSelect(id);
+    setOpened(id);
+  }, [onSelect]);
+  const changeView = (next: "3d" | "2d") => {
+    setPointed(null);
+    setFocused(null);
+    setView(next);
+  };
+
+  const cardId = pointed ?? focused ?? (opened === selected ? opened : null);
+  const cardUnit = cardId && visible.has(cardId) ? unitMap.get(cardId) : undefined;
+  const card = useMemo(() => {
+    if (!cardUnit) return null;
+    const warnings = issues.filter((i) => i.unit_ids.includes(cardUnit.id)).map((i) => `${i.code} · ${i.message}`);
+    if (!warnings.length && issueIds.has(cardUnit.id))
+      warnings.push("Danh sách lỗi bị rút gọn. Bó này có lỗi kiểm tra.");
+    const packingReasons = packing ? packingFor(packing, cardUnit)?.reasons ?? [] : [];
+    warnings.push(...packingReasons.map((reason) => `${reason.code} · ${reason.message}`));
+    if (!packingReasons.length && warnIds.has(cardUnit.id)) {
+      const codes = reportEnvelopeWarnings?.get(cardUnit.id);
+      warnings.push(`${codes?.length ? codes.join(", ") : "ENVELOPE_ONLY"} · Chỉ hiện khối bao của bó.`);
+    }
+    if (cardUnit.source_ref?.dimension_warning && !packingReasons.some((reason) => reason.code === "SOURCE_WARNING"))
+      warnings.push("SOURCE_WARNING · Kích thước cần xác minh.");
+    return cardRows(cardUnit, dimensions(cardUnit), placementMap.get(cardUnit.id) ?? null, warnings);
+  }, [cardUnit, issues, issueIds, packing, warnIds, placementMap, reportEnvelopeWarnings]);
+
   const margin = 1100;
-  const unitMap = new Map(plan.units.map((u) => [u.id, u]));
-  const locatedPlacement = sequence?.problem ? displayPlan.placements.find((p) => p.unit_id === selected) : undefined;
+  const locatedPlacement = sequence.problem && snapshot && visible.has(selected) ? placementMap.get(selected) : undefined;
   const locatedUnit = locatedPlacement && unitMap.get(locatedPlacement.unit_id);
   let viewLeft = -margin, viewTop = -margin;
   let viewRight = plan.hold.length_mm + margin, viewBottom = plan.hold.width_mm + margin;
@@ -132,14 +210,76 @@ export default function Viewer(props: Props) {
     viewRight = Math.max(viewRight, locatedPlacement.x_mm + w + margin);
     viewBottom = Math.max(viewBottom, locatedPlacement.y_mm + h + margin);
   }
-  const columnSizes = new Map<string, number>();
-  for (const p of displayPlan.placements) {
-    const key = columnKey(p);
-    columnSizes.set(key, (columnSizes.get(key) ?? 0) + 1);
-  }
-  const drawOrder = columnTops(displayPlan.placements).sort((a, b) => {
-    return Number(a === locatedPlacement) - Number(b === locatedPlacement) || a.z_mm - b.z_mm;
-  });
+  const columnSizes = useMemo(() => {
+    const sizes = new Map<string, number>();
+    for (const p of displayPlan.placements) {
+      const key = columnKey(p);
+      sizes.set(key, (sizes.get(key) ?? 0) + 1);
+    }
+    return sizes;
+  }, [displayPlan.placements]);
+  const drawOrder = useMemo(() => columnTops(displayPlan.placements).sort((a, b) =>
+    Number(a === locatedPlacement) - Number(b === locatedPlacement) || a.z_mm - b.z_mm,
+  ), [displayPlan.placements, locatedPlacement]);
+  const legend = useMemo(() => {
+    const entries = [...palette.legend];
+    if (selected) {
+      entries.push({ label: "Bó đang chọn", color: selectedColor });
+      if (relations.known) entries.push(
+        { label: "Bó đỡ trực tiếp", color: relationColors.supports },
+        { label: "Bó phía trên cần nhấc trước", color: relationColors.above },
+        { label: "Bó khác", color: mutedColor },
+      );
+    }
+    if (issueIds.size) entries.push({ label: "Có lỗi kiểm tra", color: "#a62221" });
+    if (warnIds.size) entries.push({ label: "Chỉ khối bao (cảnh báo)", color: "#e07a1f" });
+    return entries;
+  }, [palette, selected, relations.known, issueIds, warnIds]);
+
+  const { sheetCaptureSerial, onSheetCapture, onSheetError } = props;
+  useEffect(() => {
+    if (!sheetCaptureSerial || handledCapture.current === sheetCaptureSerial || !snapshot) return;
+    handledCapture.current = sheetCaptureSerial;
+    const capture = async () => {
+      const focus = visible.has(selected) ? selected : null;
+      const labels = panelLabels(focus);
+      const live = sceneCapture.current;
+      let panels: { label: string; image: CanvasImageSource }[];
+      if (view === "3d") {
+        if (!live) throw new Error("Hình 3D chưa sẵn sàng để chụp.");
+        panels = live();
+      } else {
+        const hold = [plan.hold.length_mm, plan.hold.width_mm, plan.hold.height_mm];
+        const boxes = displayPlan.placements.flatMap((p) => {
+          const unit = unitMap.get(p.unit_id);
+          if (!unit) return [];
+          const [width, depth] = footprint(unit, p);
+          const issue = issueIds.has(unit.id);
+          const warning = warnIds.has(unit.id);
+          return [{
+            id: unit.id, x: p.x_mm, y: p.y_mm, z: p.z_mm,
+            width, depth, height: dimensions(unit)[2], fill: fillFor(unit.id),
+            stroke: issue ? "#a62221" : warning ? "#e07a1f" : undefined,
+            warningStroke: issue && warning ? "#e07a1f" : undefined,
+          }];
+        });
+        const angles = ["top", "side", "end", focus ? "focus" : "fit"] as const;
+        panels = await Promise.all(angles.map(async (angle, i) => ({
+          label: labels[i],
+          image: await svgImage(projectSvg(hold, boxes, angle, focus)),
+        })));
+      }
+      return createReportSheet({
+        name: snapshot.name, snapshotId: snapshot.id, mode,
+        layer: "Lọc tầng: " + (layerLimit === null ? "Tất cả" : layerLabel(layerLimit)), legend,
+      }, panels);
+    };
+    void capture().then(onSheetCapture).catch(onSheetError);
+  }, [
+    sheetCaptureSerial, snapshot, selected, visible, view, plan.hold, displayPlan.placements,
+    unitMap, fillFor, issueIds, warnIds, mode, layerLimit, legend, onSheetCapture, onSheetError,
+  ]);
+
   return (
     <section className="viewer-card" aria-label="Mô hình chất xếp">
       <div className="panel-heading">
@@ -152,7 +292,7 @@ export default function Viewer(props: Props) {
             className={view === "3d" ? "active" : ""}
             onClick={() => {
               setFailed(false);
-              setView("3d");
+              changeView("3d");
             }}
             aria-pressed={view === "3d"}
           >
@@ -160,14 +300,14 @@ export default function Viewer(props: Props) {
           </button>
           <button
             className={view === "2d" ? "active" : ""}
-            onClick={() => setView("2d")}
+            onClick={() => changeView("2d")}
             aria-pressed={view === "2d"}
           >
             Mặt bằng
           </button>
         </div>
       </div>
-      {snapshot && sequence && (
+      {snapshot && (
         <SequencePlayback
           key={snapshot.openSerial}
           snapshot={snapshot}
@@ -192,7 +332,12 @@ export default function Viewer(props: Props) {
           <Scene
             {...props}
             plan={displayPlan}
-            onFailure={failureRef.current}
+            onFailure={onFailure}
+            onSelect={selectAndOpen}
+            onPoint={setPointed}
+            palette={mode === "kind" ? undefined : palette}
+            warnIds={warnIds}
+            captureViewsRef={sceneCapture}
             cameraCommand={cameraCommand}
             shipVisible={shipVisible}
             ghost={ghost}
@@ -237,11 +382,10 @@ export default function Viewer(props: Props) {
               const [w, h] = footprint(u, p);
               const stackSize = columnSizes.get(columnKey(p)) ?? 1;
               const relation = relationFor(relations, u.id);
-              const highlight = highlightFor(u.id, selected, relations);
-              const muted = highlight === "muted";
+              const fill = fillFor(u.id);
               const hasIssue = issueIds.has(u.id);
               const packingWarning = warnIds.has(u.id);
-              const labelColor = muted ? selectedColor : "#fff";
+              const labelColor = svgLabelColor(fill);
               return (
                 <g
                   key={u.id}
@@ -250,11 +394,17 @@ export default function Viewer(props: Props) {
                   aria-label={`Chọn ${u.id}`}
                   aria-pressed={selected === u.id}
                   data-support-relation={relation}
-                  onClick={() => onSelect(u.id)}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") setPointed(u.id);
+                  }}
+                  onPointerLeave={() => setPointed(null)}
+                  onFocus={() => { setPointed(null); setFocused(u.id); }}
+                  onBlur={() => setFocused(null)}
+                  onClick={() => selectAndOpen(u.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      onSelect(u.id);
+                      selectAndOpen(u.id);
                     }
                   }}
                   className="svg-unit"
@@ -265,13 +415,7 @@ export default function Viewer(props: Props) {
                     width={w}
                     height={h}
                     rx="60"
-                    fill={
-                      highlight ? inspectionColors[highlight] : hasIssue
-                        ? "#cf8275"
-                        : u.kind === "BAR_BUNDLE"
-                          ? "#388778"
-                          : "#c69b56"
-                    }
+                    fill={fill}
                     stroke={
                       hasIssue ? "#a62221" : packingWarning ? "#e07a1f" : "#fff"
                     }
@@ -354,6 +498,21 @@ export default function Viewer(props: Props) {
       </div>
       <div className="viewer-controls" aria-label="Bộ lọc và góc nhìn">
         <div className="viewer-layer">
+          <label>
+            <span>Tô theo</span>
+            <select
+              data-testid="color-mode"
+              value={mode}
+              onChange={(e) => setColorMode(e.target.value as ColorMode)}
+              aria-describedby={sequenceProblem ? "color-sequence-problem" : undefined}
+            >
+              {(Object.keys(modeLabels) as ColorMode[]).map((option) => (
+                <option key={option} value={option} disabled={option === "sequence" && Boolean(sequenceProblem)}>
+                  {modeLabels[option]}
+                </option>
+              ))}
+            </select>
+          </label>
           {layers.length > 1 && (
             <label>
               <span>Lọc tầng</span>
@@ -394,6 +553,11 @@ export default function Viewer(props: Props) {
             </button>
           ))}
       </div>
+      {sequenceProblem && (
+        <p id="color-sequence-problem" data-testid="color-sequence-problem" className="color-sequence-problem">
+          Chưa thể tô theo thứ tự xếp. {sequenceProblem}
+        </p>
+      )}
       {selected && (
         <div className="viewer-relations" data-testid="support-relations" role="status">
           <strong>Quan hệ đỡ của {selected}</strong>
@@ -463,37 +627,33 @@ export default function Viewer(props: Props) {
         </div>
       )}
       <div className="viewer-legend">
-        {selected ? (
+        <div className="color-legend" data-testid="color-legend" aria-label={`Chú giải màu · ${modeLabels[mode]}`}>
+          {palette.legend.map(({ label, color }) => (
+            <span key={label}><i className="swatch" style={{ backgroundColor: color }} aria-hidden="true" />{label}</span>
+          ))}
+          {!palette.legend.length && <span>Chưa có bó đã xếp.</span>}
+        </div>
+        {selected && (
           <>
             <span><i className="swatch" style={{ backgroundColor: selectedColor }} aria-hidden="true" />Bó đang chọn</span>
-            <span><i className="swatch" style={{ backgroundColor: mutedColor }} aria-hidden="true" />Bó khác</span>
-          </>
-        ) : (
-          <>
-            <span><i className="swatch steel" aria-hidden="true" />Thép thanh</span>
-            <span><i className="swatch pipe" aria-hidden="true" />Thép ống</span>
+            {relations.known && <span><i className="swatch" style={{ backgroundColor: mutedColor }} aria-hidden="true" />Bó khác</span>}
           </>
         )}
         {cargoView !== "ENVELOPE" && view === "3d" && packing && (
           <span>
-            {!selected && <i className="swatch derived-pipe" aria-hidden="true" />}
+            {!selected && mode === "kind" && <i className="swatch derived-pipe" aria-hidden="true" />}
             Ống dẫn xuất (không phải số đo)
           </span>
         )}
         {warnIds.size > 0 && (
-          <span>
-            <i className="swatch warn-outline" />
-            Chỉ khối bao (cảnh báo)
-          </span>
+          <span><i className="swatch warn-outline" aria-hidden="true" />Chỉ khối bao (cảnh báo)</span>
         )}
         {issueIds.size > 0 && (
-          <span>
-            <i className="swatch issue-outline" aria-hidden="true" />
-            Có lỗi kiểm tra
-          </span>
+          <span><i className="swatch issue-outline" aria-hidden="true" />Có lỗi kiểm tra</span>
         )}
         <span className="legend-end">Khối bao bó hàng · cm</span>
       </div>
+      <BundleCard rows={card} />
     </section>
   );
 }

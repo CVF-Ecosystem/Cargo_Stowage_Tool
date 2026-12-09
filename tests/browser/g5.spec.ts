@@ -320,7 +320,8 @@ test("G5 real missing support suppresses relationship colors in app and download
     await offline.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
     await expect(offline.locator("#cargo-relations-status")).toContainText(/chưa xác định được/i);
     if (webgl) {
-      await expect.poll(async () => (await position(offline, "#cargo-scene canvas", "data-unit-colors")).B02).toBe("#23212e");
+      // G6: offline WebGL has no outlines, so a Cargo issue retains its fill even when selected.
+      await expect.poll(async () => (await position(offline, "#cargo-scene canvas", "data-unit-colors")).B02).toBe("#b9503e");
       await expect.poll(async () => Object.values(await position(offline, "#cargo-scene canvas", "data-unit-colors")).some(c => ["#0057d9", "#cf1680"].includes(String(c)))).toBe(false);
     }
     await offline.getByRole("button", { name: "Chọn bó B01", exact: true }).click();
