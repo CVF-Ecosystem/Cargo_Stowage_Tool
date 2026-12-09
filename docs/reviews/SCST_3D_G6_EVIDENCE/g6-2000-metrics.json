@@ -1,24 +1,24 @@
 {
   "data": "synthetic browser API projection",
-  "fixtureSha256": "b75bc2b79e4ff0df25097f254142ca0897680d7e5f48da03738985df9d970c91",
+  "fixtureSha256": "f32d9c1aa984b47e449ad84a633d66d006a39eab45210320512ea649f69269e6",
   "units": 2000,
   "placed": 2000,
-  "htmlBytes": 1440060,
-  "navigationToRendererReadyMs": 386.3000000715256,
+  "htmlBytes": 1441289,
+  "navigationToRendererReadyMs": 565.5,
   "appHover": {
-    "firstHoverMs": 61.89999997615814,
+    "firstHoverMs": 70.10000002384186,
     "burstEvents": 150,
-    "burstWindowMs": 309.7999999523163,
+    "burstWindowMs": 319.8000000715256,
     "burstRaycasts": 1,
-    "maxRaycastMs": 3.9,
+    "maxRaycastMs": 7.7,
     "target": "S1026"
   },
   "offlineHover": {
-    "firstHoverMs": 102.60000002384186,
+    "firstHoverMs": 98.89999997615814,
     "burstEvents": 150,
-    "burstWindowMs": 304.09999990463257,
+    "burstWindowMs": 312.60000002384186,
     "burstRaycasts": 1,
-    "maxRaycastMs": 6.200000047683716,
+    "maxRaycastMs": 3,
     "target": "S1026"
   },
   "browser": "156.0.8078.4",

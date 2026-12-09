@@ -2,11 +2,9 @@
   "schemaVersion": "1.0",
   "projectName": "Cargo_Stowage_Tool",
   "overallStatus": "M3A_M5A_M5B_MVP_COMPLETE_TECHNICAL_OWNER_TRIAL_AND_BUSINESS_ACCEPTANCE_PENDING",
-  "currentPhase": "BUILD",
+  "currentPhase": "REVIEW",
   "completedCapabilities": [],
-  "activeWorkOrders": [
-    "docs/work_orders/SCST_3D_G6.md"
-  ],
+  "activeWorkOrders": [],
   "knownLimitations": [
     "PIPE-LIST actual31group/1076bundle source integration technically verified; source mass/dimensions calculated/provisional.16bundles need envelope verification; measuredhold/business/operational acceptance pending.",
     "Raw drafts/history/baseline/comparison remain in browser tab until explicit immutable SQLite Plan snapshot save. Baseline/comparison do not persist through reload; select saved A again. Latest100 snapshots listed, no overwrite/delete. M5a manual backup export and replace-all restore (verified, pre-restore backup, rollback); no scheduled backup, encryption or merge restore.",
@@ -24,7 +22,7 @@
     "G5-N6. Trong ứng dụng, khi còn 0 bó hiện, bài kiểm xác nhận giá trị camera hữu hạn. Còn thiếu đối chiếu trục nhìn như ở file offline.",
     "G5-N7. Màu xám #b9c1c5 trên nền #eaf0ed còn nhạt (tương phản khoảng 1,6:1).",
     "G5-N9. Trong WebGL offline, màu chọn hoặc màu quan hệ đè màu cảnh báo trên chính bó đang chọn, bó đỡ trực tiếp hoặc bó cần nhấc trước. Hành vi có từ trước S1. Cảnh báo vẫn hiện bằng chữ trong danh sách lỗi. Viền cảnh báo là một hướng cải tiến.",
-    "G6 presentation controls are implemented; independent review and business acceptance pending."
+    "G6 presentation controls are implemented; S1-S6 and N1 returned for independent recheck; business acceptance pending."
   ],
   "evidence": [
     "docs/project/PROJECT_STATUS.md",

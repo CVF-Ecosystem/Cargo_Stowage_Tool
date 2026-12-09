@@ -5,7 +5,9 @@ Risk: R2
 Worker: Codex Local
 Reviewer: Claude Local (pending independent review)
 
-**Commit mã cuối cùng** `c657b3406d2c280641ac8a843f9bdda6650baa2c` trên `codex/g6-3d-presentation`, từ `main@0c2fe02`. SPEC/WO ở `c5fcd47`. G6 đang ở REVIEW. [SPEC](../../specs/SCST_3D_G6.md) · [WO](../../work_orders/SCST_3D_G6.md).
+**Commit mã trước review** `c657b3406d2c280641ac8a843f9bdda6650baa2c` trên `codex/g6-3d-presentation`, từ `main@0c2fe02`. SPEC/WO ở `c5fcd47`. G6 đang ở REVIEW. [SPEC](../../specs/SCST_3D_G6.md) · [WO](../../work_orders/SCST_3D_G6.md).
+
+Hồ sơ bên dưới ghi lượt bàn giao đầu. [Kết quả sau khi sửa S1–S6 và N1](#kiem-lai-g6). Các liên kết file trỏ đến bộ xuất mới.
 
 ## Cách dùng cho chủ dự án
 
@@ -34,3 +36,25 @@ Trên Chromium 156.0.8078.4, máy 12th Gen Intel(R) Core(TM) i5-1240P, HTML tả
 [HTML phương án mẫu](g6-synthetic.html) có 601,155 byte. [HTML ca 2.000 bó](g6-2000.html). [HTML kiểm văn bản](g6-literal-markup.html) chứa các chuỗi thử vô hại trong tên bó, thông điệp và notices. [Bộ ảnh SVG dự phòng](offline-svg-encoding-fallback.svg) được tải khi phép thử mô phỏng trình duyệt không mã hóa được PNG. Các file tải giữ CSP ghim hash, nguyên văn giấy phép three, dưới 5.000.000 byte. Trình duyệt thử ở chế độ offline, không ghi storage hoặc gọi mạng. [Ảnh ghép ứng dụng](app-report-composite.png) · [Ảnh ghép WebGL offline](offline-webgl-report-composite.png) · [Ảnh ghép SVG offline](offline-svg-report-composite.png) · [Màu khối lượng 390 px](app-webgl-mass-390.png) · [Thẻ 390 px](offline-svg-card-390.png). [Mã băm tất cả đầu ra](OUTPUTS.sha256).
 
 Thời gian Codex làm việc khoảng **33/180 phút**, tính hai phiên ngày 08 và 09/12, trừ quãng nghỉ giữa hai phiên. Claude giữ một lượt review độc lập cuối. Nghiệm thu nghiệp vụ, merge và push thuộc chủ dự án.
+
+<a id="kiem-lai-g6"></a>
+
+## Bàn giao kiểm lại G6 sau review có điều kiện
+
+**Commit mã cuối cùng** `1dc54028318376c641eb2bd61bb30c4bad15c13f`. Mốc mở lại WO `2f25a50`. Local Root tiếp nhận [review LAW 807f172](../../../../local-agent-workspace/roadmap/REVIEW_CLAUDE_G6_SCST_3D_2026-12-09.md) tại bản bàn giao `66152c1`. Trạng thái **REVIEW**, chờ Claude kiểm lại một lần trước FREEZE.
+
+| Điểm | Thay đổi và bằng chứng |
+|---|---|
+| S1 | Ba khung tổng quan giữ màu thuộc tính của bó ngoài chuỗi. Màu chọn, bó đỡ, bó cần nhấc trước và dấu cảnh báo vẫn có hiệu lực. Ở mỗi renderer, Playwright so các vùng pixel trong ảnh chọn U20 với hai ảnh chuẩn không chọn bó ở chế độ khối lượng và nhóm, rồi so lại màu và trạng thái cảnh tương tác sau chụp. [Ứng dụng WebGL](app-report-composite.png) · [ứng dụng SVG](app-svg-report-composite.png) · [offline WebGL](offline-webgl-report-composite.png) · [offline SVG](offline-svg-report-composite.png). |
+| S2 | Khung tổng quan tính trên toàn bộ bó đã đặt, còn cảnh chỉ vẽ bó đang hiện. Khi lọc xuống tầng sàn và tới bước 1/20, đầu ảnh ghi cả hai điều kiện. Bài kiểm kiểm chữ ghi lên canvas thật, diện tích pixel của U01 trong từng hình tổng quan và đối chiếu với khung tập trung. [Ứng dụng](app-webgl-report-partial.png) · [offline](offline-webgl-report-partial.png). |
+| S3 | Thẻ U20 ở hai viewer cùng ghi ENVELOPE_ONLY và SOURCE_WARNING với cùng câu tiếng Việt. Bài kiểm so trực tiếp nội dung cảnh báo của hai thẻ. [Thẻ ứng dụng](app-webgl-card-desktop.png) · [thẻ offline](offline-webgl-card-desktop.png). |
+| S4 | API tạo lỗi OVERWEIGHT trên phương án tổng hợp; fixture ở biên API gắn lỗi vào U19 để kiểm dấu cảnh báo từng bó. Đã kiểm màu hoặc viền lỗi khi tô theo thứ tự trên cả bốn renderer, trước và sau khi chọn U19. [HTML ca thử](overweight.html). |
+| S5 | B02 bị lỗi vẫn đỏ, đồng thời có viền chọn riêng #23212e trong WebGL offline. Bài G5 kiểm thuộc tính chẩn đoán lấy từ đối tượng viền và vật liệu thật; khi bỏ chọn, dấu viền biến mất. |
+| S6 | Nhóm thứ năm chuyển sang xanh ngọc #39c9c4. SPEC ghi bảng màu mới, lý do và màu loại ống cũ #927f59 còn tồn. [Ảnh chế độ nhóm](offline-webgl-group-desktop.png). |
+| N1 | Nút SVG đang focus liên kết với nội dung thẻ bằng aria-describedby. Playwright kiểm mô tả trợ năng có U20, ENVELOPE_ONLY và SOURCE_WARNING. Chú giải có nhãn trên nhóm có ngữ nghĩa. |
+
+**Cách đọc ảnh.** Ba khung đầu cho biết bó đang ở đâu trong phương án. Khung thứ tư tập trung vào bó chọn còn hiện, hoặc vừa khung. Khi gửi ảnh của một bước phát lại, đọc dòng **Lọc tầng · Bước k/N** cùng chú giải.
+
+**Hồi quy.** Pytest **909/909**, build TypeScript/Vite đạt, Playwright **77/77**. Tất cả ca dùng DB tạm; không mở DB nghiệp vụ. Lượt chạy mới xác minh các HTML xuất có một script thực thi ghim hash trong CSP, nguyên văn MIT và dưới 5 MB. Bài kiểm offline kiểm mạng, CSP và storage. Doctor kế thừa độ lệch S3 26/29. Bài sup03 budget đạt trong lượt hồi quy đầy đủ.
+
+[Manifest mới](OUTPUTS.sha256) gồm **51 tệp**. [HTML nguồn cho nhóm ảnh so sánh](capture-fixture.html) và [ca chính](g6-synthetic.html) là hai lần lưu dữ liệu tổng hợp, do đó có mã snapshot riêng. SHA-256 nguồn fixture (LF) `f32d9c1aa984b47e449ad84a633d66d006a39eab45210320512ea649f69269e6`. Ca 2.000 bó mới nặng **1,441,289 byte**, sẵn sàng sau **565.5 ms**, thẻ ứng dụng/offline **70.1/98.9 ms**. `performance-comparison.json` là phép so G5/G6 lịch sử ở lượt trước. Thời gian lũy kế ước tính **68/180 phút**, tính cả quãng gián đoạn trong lượt sửa. Nghiệm thu nghiệp vụ, merge và push vẫn thuộc chủ dự án.

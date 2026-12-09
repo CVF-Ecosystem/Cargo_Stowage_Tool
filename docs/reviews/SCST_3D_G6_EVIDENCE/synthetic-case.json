@@ -1,5 +1,5 @@
 {
-  "id": "caaec802-6d16-49b5-85c3-a094924648b8",
+  "id": "eed00d84-ca7d-4841-8ef9-3dca431f29e7",
   "evaluation": {
     "plan": {
       "contract_version": "scst.pipe-list.v2",
@@ -690,15 +690,15 @@
   },
   "report": {
     "schema_version": "scst.plan-report.v1",
-    "report_sha256": "f1ee7c90b161064c5d9d4d4a9f1134cb7688376a221a39aced9ca4b44f5a463d",
+    "report_sha256": "58f4711deac0cedae90fff68f6d0c049c0d367b483561413dc5938ae1c57c032",
     "header": {
       "plan_name": "G6 — Hầm hàng minh họa",
-      "snapshot_id": "caaec802-6d16-49b5-85c3-a094924648b8",
-      "saved_utc": "2026-12-09T00:54:33.936184+00:00",
+      "snapshot_id": "eed00d84-ca7d-4841-8ef9-3dca431f29e7",
+      "saved_utc": "2026-12-09T03:11:04.669715+00:00",
       "schema_version": "scst.saved-plan.v1",
       "contract_version": "scst.m2a.v1",
       "plan_sha256": "105a4481ced4c3a922e52f2c68f43b5e25834eda9b875867a62c5eaa079ebea7",
-      "generated_utc": "2026-12-09T00:54:33.961183+00:00"
+      "generated_utc": "2026-12-09T03:11:04.714109+00:00"
     },
     "vessel": null,
     "hold": {
@@ -1429,5 +1429,5 @@
     ],
     "stacking": "COLUMNS_V1"
   },
-  "fixtureSha256": "b75bc2b79e4ff0df25097f254142ca0897680d7e5f48da03738985df9d970c91"
+  "fixtureSha256": "f32d9c1aa984b47e449ad84a633d66d006a39eab45210320512ea649f69269e6"
 }
