@@ -5,15 +5,17 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: REVIEW
-- Active phase: REVIEW
+- Current mode: FREEZE
+- Active phase: FREEZE
 - Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md
 
-Claude independently rechecks G6 repairs S1-S6 and N1 at 1dc5402 before FREEZE.
+G6 technically frozen. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6.
+
+[Tồn đọng và điều kiện mở lại mảng 3D](docs/reviews/SCST_3D_G6_REVIEW.md).
 
 ## Current operator boundary
 
-Owner business acceptance and future G6 merge/public push. Prior measured-hold, M5c and M4 checkpoints remain.
+Owner business acceptance, G6 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.
 
 ### Lịch sử G5
 

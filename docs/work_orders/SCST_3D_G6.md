@@ -1,6 +1,6 @@
 # Cargo G6 — work order
 
-Status: COMPLETE_PENDING_REVIEW
+Status: CLOSED_TECHNICAL
 dispatchKind: REWORK
 reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
 reviewerLocalRepairBasis: Capture colors, framing and warning identity change materially. New browser proof and four-renderer outputs required.
@@ -83,59 +83,76 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "G6-03"
     ],
     "owner": "Claude independent reviewer",
-    "output": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
+    "output": "docs/reviews/SCST_3D_G6_REVIEW.md",
     "budgetMinutes": 147,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 180 phút gồm sửa sau review.",
-    "next": "Recheck S1-S6 and N1 at 1dc5402 before FREEZE."
+    "next": "G6 technically frozen. Cargo 3D is PARKED until real-product use; resume with R-N1 and LAW group 2 items 5 and 6."
   },
   "rows": [
     {
       "id": "G6-01",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent recheck pending.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at independent G6 recheck.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G6_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
           "sha256": "34a10b82292b0a6ed568b00aa8cc30a2d06fe571ea5eef36711fb024c22e3203"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G6_REVIEW.md",
+          "sha256": "8ac229c54dc74611309585651e48bfc39e7893503c4ba5d8ba3021d8c5754b3f"
         }
       ]
     },
     {
       "id": "G6-02",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent recheck pending.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at independent G6 recheck.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G6_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
           "sha256": "34a10b82292b0a6ed568b00aa8cc30a2d06fe571ea5eef36711fb024c22e3203"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G6_REVIEW.md",
+          "sha256": "8ac229c54dc74611309585651e48bfc39e7893503c4ba5d8ba3021d8c5754b3f"
         }
       ]
     },
     {
       "id": "G6-03",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent recheck pending.",
-      "owner": "Claude independent reviewer",
-      "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
+      "state": "VERIFIED",
+      "gap": "Accepted at independent G6 recheck.",
+      "owner": "Local Root Cargo",
+      "destination": "docs/reviews/SCST_3D_G6_REVIEW.md",
       "evidence": [
         {
           "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
           "sha256": "34a10b82292b0a6ed568b00aa8cc30a2d06fe571ea5eef36711fb024c22e3203"
+        },
+        {
+          "path": "docs/reviews/SCST_3D_G6_REVIEW.md",
+          "sha256": "8ac229c54dc74611309585651e48bfc39e7893503c4ba5d8ba3021d8c5754b3f"
         }
       ]
     }
   ],
   "supportingWork": [],
   "conclusions": {
-    "tranche": "PENDING",
-    "trancheSummary": "S1-S6 and N1 returned for independent recheck.",
-    "trancheEvidence": [],
+    "tranche": "COMPLETE",
+    "trancheSummary": "G6 technically accepted at independent recheck.",
+    "trancheEvidence": [
+      {
+        "path": "docs/reviews/SCST_3D_G6_REVIEW.md",
+        "sha256": "8ac229c54dc74611309585651e48bfc39e7893503c4ba5d8ba3021d8c5754b3f"
+      }
+    ],
     "product": "PENDING",
-    "productSummary": "Chờ review và nghiệm thu nghiệp vụ.",
+    "productSummary": "Owner business acceptance, G6 merge into main and decision on public push. Prior measured-hold, M5c and M4 checkpoints remain.",
     "acceptance": [],
     "owner": "Chủ dự án Cargo"
   }
@@ -143,3 +160,5 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
 ```
 
 [Bàn giao kiểm lại G6](../reviews/SCST_3D_G6_EVIDENCE/worker-return.md#kiem-lai-g6).
+
+Local Root đóng kỹ thuật G6 theo [biên bản kiểm lại](../reviews/SCST_3D_G6_REVIEW.md). Mảng 3D PARKED đến khi dùng với sản phẩm thật.
