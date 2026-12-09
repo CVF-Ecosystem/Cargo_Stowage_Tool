@@ -501,6 +501,7 @@ export default function Viewer(props: Props) {
           <label>
             <span>Tô theo</span>
             <select
+              aria-label="Tô theo"
               data-testid="color-mode"
               value={mode}
               onChange={(e) => setColorMode(e.target.value as ColorMode)}
