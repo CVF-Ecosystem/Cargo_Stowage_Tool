@@ -14,7 +14,9 @@ import {
 const desktop = { width: 1440, height: 1100 };
 const mobile = { width: 390, height: 844 };
 const modes = ["kind", "mass", "sequence", "group"] as const;
+const reportModes = ["mass", "group"] as const;
 type Mode = typeof modes[number];
+type ReportMode = typeof reportModes[number];
 type Surface = "app-webgl" | "app-svg" | "offline-webgl" | "offline-svg";
 type Snapshot = { id: string; evaluation: Evaluation; report: PlanReport };
 
@@ -44,10 +46,10 @@ function disableWebGL() {
   } as typeof original;
 }
 
-async function saveSynthetic(request: APIRequestContext, options: { invalid?: boolean; boundary?: boolean } = {}): Promise<Snapshot> {
-  const { invalid = false, boundary = false } = options;
+async function saveSynthetic(request: APIRequestContext, options: { invalid?: boolean; boundary?: boolean; overweight?: boolean } = {}): Promise<Snapshot> {
+  const { invalid = false, boundary = false, overweight = false } = options;
   const save = await request.post("/api/snapshots", {
-    data: { name: boundary ? "G6 — Mẫu tổng hợp 2.000 bó" : planName, plan: makePlan(invalid) },
+    data: { name: boundary ? "G6 — Mẫu tổng hợp 2.000 bó" : planName, plan: makePlan(invalid, overweight) },
   });
   expect(save.ok(), await save.text()).toBe(true);
   const { id } = await save.json();
@@ -61,12 +63,15 @@ async function saveSynthetic(request: APIRequestContext, options: { invalid?: bo
   if (invalid) expect(evaluation.issues).toEqual(expect.arrayContaining([
     expect.objectContaining({ code: "OUT_OF_BOUNDS", unit_ids: [affectedId] }),
   ]));
-  else expect(evaluation.issues).toEqual([]);
+  else if (overweight) {
+    expect(evaluation.issues).toEqual([expect.objectContaining({ code: "OVERWEIGHT", unit_ids: [] })]);
+    expect(report.issues.items).toEqual([expect.objectContaining({ code: "OVERWEIGHT", unit_ids: [] })]);
+  } else expect(evaluation.issues).toEqual([]);
   if (boundary) {
     const expanded = boundaryReport(report);
     return { id, evaluation: boundaryEvaluation(evaluation, expanded), report: expanded };
   }
-  return { id, evaluation: presentedEvaluation(evaluation, invalid), report: presentedReport(report, invalid) };
+  return { id, evaluation: presentedEvaluation(evaluation, invalid, overweight), report: presentedReport(report, invalid, overweight) };
 }
 
 async function overlay(page: Page, snapshot: Snapshot) {
@@ -234,6 +239,7 @@ async function checkModes(page: Page, surface: Surface, info: TestInfo) {
     await expect.poll(async () => (await paint(page, surface, detailId)).marks).toContain(warningMark[surface]);
     if (mode === "group") {
       await expect.poll(async () => (await paint(page, surface, "U02")).fill).toBe("#147d68");
+      await expect.poll(async () => (await paint(page, surface, "U13")).fill).toBe("#39c9c4");
       await expect.poll(async () => (await paint(page, surface, "U18")).fill).toBe("#866782");
       await expect.poll(async () => (await paint(page, surface, affectedId)).fill).toBe("#858982");
       await expect.poll(async () => (await paint(page, surface, "U09")).fill).toBe("#e4e0d8");
@@ -257,6 +263,7 @@ async function checkModes(page: Page, surface: Surface, info: TestInfo) {
     await expect.poll(async () => (await paint(page, surface, detailId)).fill).toBe("#23212e");
   } else {
     await expect(offlineCanvas(page)).toHaveAttribute("data-selected-unit", detailId);
+    await expect.poll(() => canvasMetadata(offlineCanvas(page), "data-selected-outline")).toEqual({ id: detailId, color: "#23212e" });
   }
   for (const mode of modes) {
     await control.selectOption(mode);
@@ -278,7 +285,7 @@ async function checkModes(page: Page, surface: Surface, info: TestInfo) {
 async function checkCard(card: Locator) {
   await expect(card).toBeVisible();
   for (const [index, value] of [detailId, "Bó ống mẫu trên bệ", "Bó thép ống", "2,88 tấn",
-    /300\s*×\s*90\s*×\s*60 cm/, "2", "U01", "DEMO-I", /SOURCE_WARNING/,
+    /300\s*×\s*90\s*×\s*60 cm/, "2", "U01", "DEMO-I", /ENVELOPE_ONLY · Chỉ khối bao · SOURCE_WARNING · Kích thước nguồn cần xác minh\./,
   ].entries()) {
     await expect(card.locator("dd").nth(index)).toHaveText(value);
   }
@@ -299,7 +306,9 @@ async function checkDesktopCard(page: Page, surface: Surface, info: TestInfo) {
   const card = bundleCard(page, surface);
   await hoverAtCenter(page, canvas, card, detailId);
   await checkCard(card);
+  const warning = await card.locator("dd").last().innerText();
   await viewer(page, surface).screenshot({ path: info.outputPath(name(surface, "card-desktop.png")) });
+  return warning;
 }
 
 // Leave the located camera on the bundle while clearing its selection and card.
@@ -339,6 +348,7 @@ async function checkMobileCard(page: Page, surface: Surface, info: TestInfo) {
   await page.keyboard.press("Tab");
   await expect(target).toBeFocused();
   await checkCard(card);
+  await expect(target).toHaveAccessibleDescription(/U20.*ENVELOPE_ONLY.*SOURCE_WARNING/s);
   await modePicker(page).focus();
   await expect(card).toBeHidden();
   await target.tap();
@@ -372,6 +382,17 @@ async function state(page: Page, surface: Surface) {
     mode: await modePicker(page).inputValue(),
     camera,
   };
+}
+
+async function appearance(page: Page, surface: Surface) {
+  if (surface.endsWith("svg")) {
+    return viewer(page, surface).locator('svg g[role="button"] rect').evaluateAll((nodes) =>
+      nodes.map((node) => [node.getAttribute("fill"), node.getAttribute("stroke")]));
+  }
+  return (surface === "app-webgl" ? appCanvas(page) : offlineCanvas(page)).evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    return [canvas.width, canvas.height, canvas.dataset.meshes ?? canvas.dataset.unitColors, canvas.dataset.selectedOutline];
+  });
 }
 
 async function checkStatePreserved(page: Page, surface: Surface) {
@@ -409,27 +430,144 @@ function assertPng(bytes: Buffer, composite: boolean) {
   }
 }
 
-async function checkPanelPixels(page: Page, bytes: Buffer) {
+async function checkPanelPixels(page: Page, bytes: Buffer, references: Buffer[] = []) {
   assertPng(bytes, true);
-  const panels = await page.evaluate(async (base64) => {
-    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))]));
-    const canvas = document.createElement("canvas");
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(image, 0, 0);
-    image.close();
+  const panels = await page.evaluate(async (images) => {
+    const contexts = await Promise.all(images.map(async (base64) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))]));
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      image.close();
+      return ctx;
+    }));
     // Sample inside the four panel frames, below their labels and clear of the borders.
     return [210, 626].flatMap((top) => [64, 836].map((left) => {
-      const pixels = ctx.getImageData(left, top, 700, 325).data;
+      const [pixels, sameMode, otherMode] = contexts.map((ctx) => ctx.getImageData(left, top, 700, 325).data);
       const colors = new Set<number>();
+      let modePixels = 0, retainedPixels = 0, selectionPixels = 0;
+      const distance = (a: Uint8ClampedArray, b: Uint8ClampedArray, offset: number) => Math.max(
+        Math.abs(a[offset] - b[offset]), Math.abs(a[offset + 1] - b[offset + 1]), Math.abs(a[offset + 2] - b[offset + 2]),
+      );
       for (let i = 0; i < pixels.length; i += 4) {
         colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
+        const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        // #23212e and its lit variants, for the step-one fixture's selected U01.
+        if (r < 67 && Math.abs(r - g) < 6 && b > g + 7 && b < g + 22) selectionPixels++;
+        // Find actual cargo pixels changed by the palette in unselected
+        // reference renders. Matching the selected render against its mode's
+        // reference works with Three's lighting and ignores the sheet legend.
+        if (sameMode && distance(sameMode, otherMode, i) > 36) {
+          modePixels++;
+          if (distance(pixels, sameMode, i) <= 6) retainedPixels++;
+        }
       }
-      return colors.size;
+      return { distinct: colors.size, selectionPixels, modePixels, retainedPixels };
     }));
-  }, bytes.toString("base64"));
-  for (const colors of panels) expect(colors).toBeGreaterThan(10);
+  }, [bytes, ...references].map((image) => image.toString("base64")));
+  for (const panel of panels) expect(panel.distinct).toBeGreaterThan(10);
+  return panels;
+}
+
+async function readSheetHeadings(page: Page) {
+  await page.evaluate(() => {
+    const lines: string[] = [];
+    Object.assign(window, { g6SheetHeadings: lines });
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      if (this.canvas.width === 1600) lines.push(text);
+      return maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth);
+    };
+  });
+}
+
+async function captureSheet(page: Page, surface: Surface, info: TestInfo, filename: string) {
+  const before = await state(page, surface);
+  const beforeAppearance = await appearance(page, surface);
+  if (surface.startsWith("app")) {
+    const image = page.getByTestId("report-sheet-image");
+    const previous = await image.count() ? await image.getAttribute("src") : null;
+    await page.getByRole("button", { name: "Chụp bộ ảnh", exact: true }).click();
+    await expect(image).toHaveAttribute("src", /^data:image\/png;base64,/);
+    if (previous) await expect(image).not.toHaveAttribute("src", previous);
+  }
+  const png = await getDownload(page, page.getByRole("button", { name: "Tải ảnh PNG", exact: true }), info.outputPath(filename));
+  await expect.poll(() => state(page, surface)).toEqual(before);
+  await expect.poll(() => appearance(page, surface)).toEqual(beforeAppearance);
+  return png;
+}
+
+async function checkCompositeReports(page: Page, surface: Surface, info: TestInfo) {
+  const view = viewer(page, surface);
+  const app = surface.startsWith("app");
+  const all = view.getByRole("button", { name: "Xem toàn bộ phương án", exact: true });
+  if (await all.isEnabled()) await all.click();
+  await layerPicker(page, surface).selectOption({ label: "Tất cả" });
+  if (!app) {
+    const clear = view.getByRole("button", { name: "Bỏ chọn", exact: true });
+    if (await clear.isEnabled()) await clear.click();
+  }
+  expect((await state(page, surface)).selected || null).toBeNull();
+  const references = new Map<ReportMode, Buffer>();
+  for (const mode of reportModes) {
+    await modePicker(page).selectOption(mode);
+    const png = await captureSheet(page, surface, info, name(surface, mode + "-report-normal.png"));
+    await checkPanelPixels(page, png);
+    references.set(mode, png);
+  }
+
+  if (surface === "app-webgl") await view.getByRole("button", { name: "Mặt bằng", exact: true }).click();
+  if (app) await svgBundle(page, "app-svg", detailId).click();
+  else await selectUnit(page, surface, detailId);
+  if (surface === "app-webgl") await view.getByRole("button", { name: "3D", exact: true }).click();
+  if (surface.endsWith("webgl")) {
+    const canvas = app ? appCanvas(page) : offlineCanvas(page);
+    const attr = app ? "data-camera-state" : "data-camera-position";
+    const old = await canvas.getAttribute(attr);
+    await view.getByRole("button", { name: "Nhìn mạn", exact: true }).click();
+    await expect.poll(() => canvas.getAttribute(attr)).not.toBe(old);
+  }
+  expect((await state(page, surface)).selected).toContain(detailId);
+  for (const mode of reportModes) {
+    await modePicker(page).selectOption(mode);
+    const other = mode === "mass" ? "group" : "mass";
+    const legacyName = surface === "app-webgl" ? "app-report-composite.png" : name(surface, "report-composite.png");
+    const filename = mode === (surface === "app-webgl" ? "mass" : "group") ? legacyName : name(surface, mode + "-report-selected.png");
+    const png = await captureSheet(page, surface, info, filename);
+    const panels = await checkPanelPixels(page, png, [references.get(mode)!, references.get(other)!]);
+    for (const [index, panel] of panels.slice(0, 3).entries()) {
+      const context = surface + " " + mode + " overview panel " + (index + 1);
+      expect(panel.modePixels, context + " positive palette reference").toBeGreaterThan(300);
+      expect(panel.retainedPixels, context + " attribute pixels retained with U20 selected").toBeGreaterThan(panel.modePixels * .20);
+    }
+  }
+
+  if (surface === "app-webgl") await view.getByRole("button", { name: "Mặt bằng", exact: true }).click();
+  await layerPicker(page, surface).selectOption({ label: "Tầng 1 (sàn)" });
+  if (app) await svgBundle(page, "app-svg", "U01").click();
+  else await selectUnit(page, surface, "U01");
+  if (surface === "app-webgl") await view.getByRole("button", { name: "3D", exact: true }).click();
+  await layerPicker(page, surface).selectOption({ label: "Tầng 1 (sàn)" });
+  await view.getByRole("button", { name: "Về đầu", exact: true }).click();
+  await view.getByRole("button", { name: "Bước sau", exact: true }).click();
+  const before = await state(page, surface);
+  expect(before.playback).toContain("1/20");
+  expect(before.selected).toContain("U01");
+  await readSheetHeadings(page);
+  const partial = await captureSheet(page, surface, info, name(surface, "report-partial.png"));
+  const headings = await page.evaluate(() => (window as unknown as {g6SheetHeadings: string[]}).g6SheetHeadings);
+  expect(headings).toEqual(expect.arrayContaining([
+    expect.stringMatching(/Lọc tầng:.*Bước 1\/20/), "Bó U01",
+  ]));
+  const panels = await checkPanelPixels(page, partial);
+  for (const [index, panel] of panels.slice(0, 3).entries()) {
+    const context = surface + " partial overview panel " + (index + 1);
+    expect(panel.selectionPixels, context + " shows U01").toBeGreaterThan(20);
+    expect(panel.selectionPixels, context + " frames the plan").toBeLessThan(700 * 325 * .05);
+    expect(panels[3].selectionPixels, context + " is wider than the selected view").toBeGreaterThan(panel.selectionPixels * 2);
+  }
 }
 
 async function measureHover(canvas: Locator) {
@@ -491,7 +629,7 @@ test("G6 applies color and warning priority, inspects bundles and exports report
   await openWorkspace(page, base, snapshot.id);
   await expect.poll(async () => (await paint(page, "app-webgl", detailId)).marks).toContain("#e07a1f");
   await checkModes(page, "app-webgl", info);
-  await checkDesktopCard(page, "app-webgl", info);
+  const appWarning = await checkDesktopCard(page, "app-webgl", info);
   await checkStatePreserved(page, "app-webgl");
 
   const appMobile = await browser.newContext({ viewport: mobile, isMobile: true, hasTouch: true });
@@ -547,7 +685,7 @@ test("G6 applies color and warning priority, inspects bundles and exports report
       await filePage.setViewportSize(desktop);
       await checkModes(filePage, surface, info);
       if (surface.endsWith("webgl")) {
-        await checkDesktopCard(filePage, surface, info);
+        expect(await checkDesktopCard(filePage, surface, info)).toBe(appWarning);
         await filePage.setViewportSize(mobile);
         await checkWebGLTouch(filePage, surface);
         await filePage.setViewportSize(desktop);
@@ -679,4 +817,52 @@ test("G6 measures hover response and renderer readiness with 2,000 synthetic bun
       appHover, offlineHover, browser: browser.version(), platform: platform(), release: release(), cpu: cpus()[0]?.model,
     }, null, 2) + "\n");
   } finally { await offline.close(); }
+});
+
+test("G6 report overviews preserve attributes and full-plan scale on all four renderers", async ({ browser, page, request, baseURL }, info) => {
+  test.setTimeout(180_000);
+  const snapshot = await saveSynthetic(request);
+  await overlay(page, snapshot);
+  const file = info.outputPath("capture-fixture.html");
+  await getReportHtml(page, baseURL!, snapshot.id, file);
+  for (const surface of ["app-webgl", "app-svg"] as const) {
+    await page.reload();
+    await expect(appCanvas(page)).toBeVisible();
+    if (surface === "app-svg") await appViewer(page).getByRole("button", { name: "Mặt bằng", exact: true }).click();
+    await checkCompositeReports(page, surface, info);
+  }
+  for (const surface of ["offline-webgl", "offline-svg"] as const) {
+    const session = await offlinePage(browser, file, surface.endsWith("webgl"));
+    try { await checkCompositeReports(session.page, surface, info); await session.verify(); }
+    finally { await session.close(); }
+  }
+});
+
+test("G6 sequence palette preserves a nongeometric Cargo issue before and after selection", async ({ browser, page, request, baseURL }, info) => {
+  const snapshot = await saveSynthetic(request, { overweight: true });
+  await overlay(page, snapshot);
+  const file = info.outputPath("overweight.html");
+  await getReportHtml(page, baseURL!, snapshot.id, file);
+  async function check(target: Page, surface: Surface) {
+    await modePicker(target).selectOption("sequence");
+    await checkLegend(target, surface, "sequence");
+    await expect.poll(async () => (await paint(target, surface, affectedId)).marks).toContain(cargoMark[surface]);
+    if (surface.startsWith("app")) {
+      if (surface === "app-webgl") await appViewer(target).getByRole("button", { name: "Mặt bằng", exact: true }).click();
+      await svgBundle(target, "app-svg", affectedId).click();
+      if (surface === "app-webgl") await appViewer(target).getByRole("button", { name: "3D", exact: true }).click();
+    } else await selectUnit(target, surface, affectedId);
+    await expect.poll(async () => (await state(target, surface)).selected).toContain(affectedId);
+    await expect.poll(async () => (await paint(target, surface, affectedId)).marks).toContain(cargoMark[surface]);
+  }
+  for (const surface of ["app-webgl", "app-svg"] as const) {
+    await page.reload();
+    await expect(appCanvas(page)).toBeVisible();
+    if (surface === "app-svg") await appViewer(page).getByRole("button", { name: "Mặt bằng", exact: true }).click();
+    await check(page, surface);
+  }
+  for (const surface of ["offline-webgl", "offline-svg"] as const) {
+    const session = await offlinePage(browser, file, surface.endsWith("webgl"));
+    try { await check(session.page, surface); await session.verify(); } finally { await session.close(); }
+  }
 });

@@ -43,13 +43,13 @@ const locations = labels.map((unit, i): Placement => ({
   yaw_deg: 0,
 }));
 
-export const makePlan = (invalid = false): Plan => ({
+export const makePlan = (invalid = false, overweight = false): Plan => ({
   contract_version: "scst.m2a.v1",
   source: "SYNTHETIC",
   cargo_source: "SYNTHETIC",
   stacking: "COLUMNS_V1",
   hold: { id: "G6-DEMO", name: "Hầm 3D mẫu", length_mm: 14_000, width_mm: 6_000, height_mm: 3_000, shape: "BOX" },
-  limits,
+  limits: overweight ? { ...limits, voyage_cargo_limit_g: 30_000_000 } : limits,
   // The workspace initially selects the first row. Starting with the excluded
   // specimen leaves the placed scene free of relationship colors.
   units: [{ ...labels[0], id: "U00", requirement: "excluded", mass_g: 1_000_000 }, ...labels],
@@ -113,10 +113,16 @@ function sourceFor(unit: Unit): Unit["source_ref"] {
   } : null;
 }
 
-export function presentedEvaluation(evaluation: Evaluation, hostile = false): Evaluation {
+export function presentedEvaluation(evaluation: Evaluation, hostile = false, overweight = false): Evaluation {
   return {
     ...evaluation,
-    issues: evaluation.issues.map((issue) => hostile ? { ...issue, message: hostileIssue } : issue),
+    issues: evaluation.issues.map((issue) => ({
+      ...issue,
+      ...(hostile ? { message: hostileIssue } : {}),
+      // The service reports the weight excess plan-wide. Attribute it to a
+      // placed synthetic bundle here to exercise each renderer's issue mark.
+      ...(overweight && issue.code === "OVERWEIGHT" ? { unit_ids: [affectedId] } : {}),
+    })),
     plan: {
       ...evaluation.plan,
       contract_version: "scst.pipe-list.v2",
@@ -132,13 +138,17 @@ export function presentedEvaluation(evaluation: Evaluation, hostile = false): Ev
   };
 }
 
-export function presentedReport(report: PlanReport, hostile = false): PlanReport {
+export function presentedReport(report: PlanReport, hostile = false, overweight = false): PlanReport {
   return {
     ...report,
     notices: hostile ? [...report.notices, { code: warningCode, message: hostileNotice }] : report.notices,
     issues: {
       ...report.issues,
-      items: report.issues.items.map((issue) => hostile ? { ...issue, message: hostileIssue } : issue),
+      items: report.issues.items.map((issue) => ({
+        ...issue,
+        ...(hostile ? { message: hostileIssue } : {}),
+        ...(overweight && issue.code === "OVERWEIGHT" ? { unit_ids: [affectedId] } : {}),
+      })),
     },
     units: report.units.map((unit) => {
       const warned = unit.id === detailId;

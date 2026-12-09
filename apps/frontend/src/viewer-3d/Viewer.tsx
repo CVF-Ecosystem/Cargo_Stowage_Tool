@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ProfileDetail } from "../api/client";
 import { dimensions, footprint, formatMetres, type Evaluation, type Plan } from "../features/model";
 import { packingFor, type PackingIndex } from "../features/packing";
 import Scene, { type CapturePanel } from "./Scene";
-import { cardRows, createPalette, modeLabels, renderCard, type ColorMode } from "./presentation";
+import { cardRows, createPalette, modeLabels, packingWarningText, renderCard, type ColorMode } from "./presentation";
 import { projectSvg } from "./reportProjection";
 import { createReportSheet, panelLabels, svgImage } from "./reportSheet";
 import SequencePlayback, { type OpenedSnapshot } from "./SequencePlayback";
@@ -30,14 +30,14 @@ function svgLabelColor(fill: string) {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) > 0.25 ? selectedColor : "#fff";
 }
 
-function BundleCard({ rows }: { rows: ReturnType<typeof cardRows> | null }) {
+function BundleCard({ contentId, rows }: { contentId: string; rows: ReturnType<typeof cardRows> | null }) {
   const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (rows && content.current) renderCard(content.current, rows);
   }, [rows]);
   return (
     <aside className="bundle-card" data-testid="bundle-card" aria-label="Thông tin bó hàng" hidden={!rows}>
-      <div ref={content} />
+      <div id={contentId} ref={content} />
     </aside>
   );
 }
@@ -109,6 +109,7 @@ export default function Viewer(props: Props) {
   const [pointed, setPointed] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
+  const cardContentId = useId();
   const sceneCapture = useRef<(() => CapturePanel[]) | null>(null);
   const handledCapture = useRef(0);
   const onFailure = useCallback(() => {
@@ -163,9 +164,9 @@ export default function Viewer(props: Props) {
     () => createPalette(mode, placedUnits, sequence.order, view === "2d" ? svgKindColors : undefined),
     [mode, placedUnits, sequence.order, view],
   );
-  const fillFor = useCallback((id: string) => {
+  const fillFor = useCallback((id: string, overview = false) => {
     const highlight = highlightFor(id, selected, relations);
-    if (highlight) return inspectionColors[highlight];
+    if (highlight && (!overview || highlight !== "muted")) return inspectionColors[highlight];
     return issueIds.has(id) ? "#cf8275" : palette.color(id);
   }, [selected, relations, issueIds, palette]);
   const selectAndOpen = useCallback((id: string) => {
@@ -180,7 +181,7 @@ export default function Viewer(props: Props) {
     setView(next);
   };
 
-  const cardId = pointed ?? focused ?? (opened === selected ? opened : null);
+  const cardId = focused ?? pointed ?? (opened === selected ? opened : null);
   const cardUnit = cardId && visible.has(cardId) ? unitMap.get(cardId) : undefined;
   const card = useMemo(() => {
     if (!cardUnit) return null;
@@ -188,13 +189,8 @@ export default function Viewer(props: Props) {
     if (!warnings.length && issueIds.has(cardUnit.id))
       warnings.push("Danh sách lỗi bị rút gọn. Bó này có lỗi kiểm tra.");
     const packingReasons = packing ? packingFor(packing, cardUnit)?.reasons ?? [] : [];
-    warnings.push(...packingReasons.map((reason) => `${reason.code} · ${reason.message}`));
-    if (!packingReasons.length && warnIds.has(cardUnit.id)) {
-      const codes = reportEnvelopeWarnings?.get(cardUnit.id);
-      warnings.push(`${codes?.length ? codes.join(", ") : "ENVELOPE_ONLY"} · Chỉ hiện khối bao của bó.`);
-    }
-    if (cardUnit.source_ref?.dimension_warning && !packingReasons.some((reason) => reason.code === "SOURCE_WARNING"))
-      warnings.push("SOURCE_WARNING · Kích thước cần xác minh.");
+    const reasonCodes = reportEnvelopeWarnings?.get(cardUnit.id) ?? packingReasons.map((reason) => reason.code);
+    warnings.push(...packingWarningText(warnIds.has(cardUnit.id), reasonCodes, Boolean(cardUnit.source_ref?.dimension_warning)));
     return cardRows(cardUnit, dimensions(cardUnit), placementMap.get(cardUnit.id) ?? null, warnings);
   }, [cardUnit, issues, issueIds, packing, warnIds, placementMap, reportEnvelopeWarnings]);
 
@@ -250,34 +246,41 @@ export default function Viewer(props: Props) {
         panels = live();
       } else {
         const hold = [plan.hold.length_mm, plan.hold.width_mm, plan.hold.height_mm];
-        const boxes = displayPlan.placements.flatMap((p) => {
+        const fullBounds = plan.placements.flatMap((p) => {
           const unit = unitMap.get(p.unit_id);
           if (!unit) return [];
           const [width, depth] = footprint(unit, p);
-          const issue = issueIds.has(unit.id);
-          const warning = warnIds.has(unit.id);
           return [{
             id: unit.id, x: p.x_mm, y: p.y_mm, z: p.z_mm,
-            width, depth, height: dimensions(unit)[2], fill: fillFor(unit.id),
+            width, depth, height: dimensions(unit)[2],
+          }];
+        });
+        const visibleBoxes = fullBounds.filter(({ id }) => visible.has(id)).map((box) => {
+          const issue = issueIds.has(box.id);
+          const warning = warnIds.has(box.id);
+          return {
+            ...box,
+            fill: fillFor(box.id, true),
             stroke: issue ? "#a62221" : warning ? "#e07a1f" : undefined,
             warningStroke: issue && warning ? "#e07a1f" : undefined,
-          }];
+          };
         });
         const angles = ["top", "side", "end", focus ? "focus" : "fit"] as const;
         panels = await Promise.all(angles.map(async (angle, i) => ({
           label: labels[i],
-          image: await svgImage(projectSvg(hold, boxes, angle, focus)),
+          image: await svgImage(projectSvg(hold, visibleBoxes, angle, focus, fullBounds)),
         })));
       }
       return createReportSheet({
         name: snapshot.name, snapshotId: snapshot.id, mode,
-        layer: "Lọc tầng: " + (layerLimit === null ? "Tất cả" : layerLabel(layerLimit)), legend,
+        layer: layerLimit === null ? "Tất cả" : layerLabel(layerLimit),
+        playback: step === null ? undefined : `Bước ${step}/${sequence.order.length}`, legend,
       }, panels);
     };
     void capture().then(onSheetCapture).catch(onSheetError);
   }, [
-    sheetCaptureSerial, snapshot, selected, visible, view, plan.hold, displayPlan.placements,
-    unitMap, fillFor, issueIds, warnIds, mode, layerLimit, legend, onSheetCapture, onSheetError,
+    sheetCaptureSerial, snapshot, selected, visible, view, plan.hold, plan.placements,
+    unitMap, fillFor, issueIds, warnIds, mode, layerLimit, step, sequence.order.length, legend, onSheetCapture, onSheetError,
   ]);
 
   return (
@@ -332,6 +335,7 @@ export default function Viewer(props: Props) {
           <Scene
             {...props}
             plan={displayPlan}
+            reportPlan={plan}
             onFailure={onFailure}
             onSelect={selectAndOpen}
             onPoint={setPointed}
@@ -392,6 +396,7 @@ export default function Viewer(props: Props) {
                   role="button"
                   tabIndex={0}
                   aria-label={`Chọn ${u.id}`}
+                  aria-describedby={cardUnit?.id === u.id ? cardContentId : undefined}
                   aria-pressed={selected === u.id}
                   data-support-relation={relation}
                   onPointerEnter={(e) => {
@@ -627,8 +632,8 @@ export default function Viewer(props: Props) {
           </p>
         </div>
       )}
-      <div className="viewer-legend">
-        <div className="color-legend" data-testid="color-legend" aria-label={`Chú giải màu · ${modeLabels[mode]}`}>
+      <div className="viewer-legend" role="group" aria-label={`Chú giải màu · ${modeLabels[mode]}`}>
+        <div className="color-legend" data-testid="color-legend">
           {palette.legend.map(({ label, color }) => (
             <span key={label}><i className="swatch" style={{ backgroundColor: color }} aria-hidden="true" />{label}</span>
           ))}
@@ -654,7 +659,7 @@ export default function Viewer(props: Props) {
         )}
         <span className="legend-end">Khối bao bó hàng · cm</span>
       </div>
-      <BundleCard rows={card} />
+      <BundleCard contentId={cardContentId} rows={card} />
     </section>
   );
 }

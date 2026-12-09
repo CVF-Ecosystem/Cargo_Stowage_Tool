@@ -1,6 +1,9 @@
-type ProjectedBox = {
-  id: string; x: number; y: number; z: number;
-  width: number; depth: number; height: number; fill: string; stroke?: string; warningStroke?: string;
+type BoxGeometry = {
+  x: number; y: number; z: number;
+  width: number; depth: number; height: number;
+};
+type ProjectedBox = BoxGeometry & {
+  id: string; fill: string; stroke?: string; warningStroke?: string;
 };
 type View = "top" | "side" | "end" | "fit" | "focus";
 type Rect = { x: number; y: number; w: number; h: number };
@@ -8,18 +11,18 @@ const ns = "http://www.w3.org/2000/svg";
 
 // The live fallback is a floor plan. The sheet also needs elevations, with the
 // floor at the bottom and the nearest row drawn last. Work on detached nodes.
-export function projectSvg(hold: readonly number[], boxes: readonly ProjectedBox[], view: View, selected: string | null) {
+export function projectSvg(hold: readonly number[], boxes: readonly ProjectedBox[], view: View, selected: string | null, fullBounds: readonly BoxGeometry[] = boxes) {
   const svg = document.createElementNS(ns, "svg");
   const top = view !== "side" && view !== "end";
-  const bounds = (b: ProjectedBox): Rect => ({
+  const bounds = (b: BoxGeometry): Rect => ({
     x: view === "end" ? -(b.y + b.depth) : b.x, y: top ? b.y : -b.z - b.height,
     w: view === "end" ? b.depth : b.width, h: top ? b.depth : b.height,
   });
   const holdRect = { x: view === "end" ? -hold[1] : 0, y: top ? 0 : -hold[2], w: view === "end" ? hold[1] : hold[0], h: top ? hold[1] : hold[2] };
   const focused = view === "focus" ? boxes.find(b => b.id === selected) : null;
-  const frame = focused ? [bounds(focused)] : boxes.map(bounds);
-  // The plan shows the hold for orientation. Fit crops to the visible cargo.
-  if (!frame.length || view === "top") frame.push(holdRect);
+  const frame = focused ? [bounds(focused)] : fullBounds.map(bounds);
+  // Every overview uses the full cargo frame, even when playback hides cargo.
+  if (!frame.length) frame.push(holdRect);
   const left = Math.min(...frame.map(r => r.x)), upper = Math.min(...frame.map(r => r.y));
   const width = Math.max(1, Math.max(...frame.map(r => r.x + r.w)) - left);
   const height = Math.max(1, Math.max(...frame.map(r => r.y + r.h)) - upper);

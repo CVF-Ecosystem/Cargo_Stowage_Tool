@@ -317,12 +317,17 @@ test("G5 real missing support suppresses relationship colors in app and download
     await offline.goto(`${pathToFileURL(path).href}?viewerDiagnostics=1`);
     await expect(offline.locator("html")).toHaveAttribute("data-renderer", webgl ? "webgl" : "svg");
     await offline.locator("summary").filter({ hasText: /^Danh sách hàng/ }).click();
-    await offline.getByRole("button", { name: "Chọn bó B02", exact: true }).click();
+    await offline.getByRole("button", { name: "Định vị B02", exact: true }).first().click();
     await expect(offline.locator("#cargo-relations-status")).toContainText(/chưa xác định được/i);
     if (webgl) {
-      // G6: offline WebGL has no outlines, so a Cargo issue retains its fill even when selected.
+      const canvas = offline.locator("#cargo-scene canvas");
+      // The selected edge and the Cargo issue fill convey different information.
       await expect.poll(async () => (await position(offline, "#cargo-scene canvas", "data-unit-colors")).B02).toBe("#b9503e");
+      await expect.poll(() => position(offline, "#cargo-scene canvas", "data-selected-outline")).toEqual({ id: "B02", color: "#23212e" });
       await expect.poll(async () => Object.values(await position(offline, "#cargo-scene canvas", "data-unit-colors")).some(c => ["#0057d9", "#cf1680"].includes(String(c)))).toBe(false);
+      await offline.getByRole("button", { name: "Bỏ chọn", exact: true }).click();
+      await expect(canvas).not.toHaveAttribute("data-selected-outline");
+      await expect.poll(async () => (await position(offline, "#cargo-scene canvas", "data-unit-colors")).B02).toBe("#b9503e");
     }
     await offline.getByRole("button", { name: "Chọn bó B01", exact: true }).click();
     if (webgl) {

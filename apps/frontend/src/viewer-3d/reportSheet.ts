@@ -2,11 +2,15 @@ import { modeLabels, type ColorMode, type LegendEntry } from "./presentation";
 
 export const sheetDisclaimer = "Chưa kiểm thao tác xếp dỡ thực tế, tải sàn, tải chồng, chằng buộc, ổn định và sức bền.";
 export const panelLabels = (selected: string | null) => ["Nhìn trên", "Nhìn mạn", "Nhìn đầu hầm", selected ? "Bó " + selected : "Vừa khung"];
-type SheetMeta = { name: string; snapshotId: string; mode: ColorMode; layer: string; legend: LegendEntry[] };
+type SheetMeta = { name: string; snapshotId: string; mode: ColorMode; layer: string; playback?: string; legend: LegendEntry[] };
 type Panel = { label: string; image: CanvasImageSource };
 const timeFormat = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
 });
+
+export function sheetContextLine(meta: SheetMeta) {
+  return ["Tô theo: " + modeLabels[meta.mode], "Lọc tầng: " + meta.layer, meta.playback].filter(Boolean).join("   ·   ");
+}
 
 export async function svgImage(svg: SVGSVGElement) {
   const image = new Image();
@@ -44,7 +48,7 @@ export function createReportSheet(meta: SheetMeta, panels: readonly Panel[]) {
   ctx.fillStyle = "#214b3c"; ctx.fillRect(0, 0, 12, 128);
   line(meta.name, margin, 57, 38, "#17392e", true);
   line("Mã ảnh chụp: " + meta.snapshotId + "   ·   " + timeFormat.format(new Date()) + " (+07)", margin, 94, 21);
-  line("Tô theo: " + modeLabels[meta.mode] + "   ·   " + meta.layer, margin, 127, 22);
+  line(sheetContextLine(meta), margin, 127, 22);
   panels.forEach(({ label, image }, i) => {
     const x = margin + (i % 2) * (panelW + gap), y = firstY + Math.floor(i / 2) * (panelH + gap);
     ctx.fillStyle = "#fff"; ctx.fillRect(x, y, panelW, panelH);

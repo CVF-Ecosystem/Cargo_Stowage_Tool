@@ -25,6 +25,7 @@ import {
 } from "./packingMeshes";
 type Props = {
   plan: Plan;
+  reportPlan: Plan;
   profile: ProfileDetail | null;
   selected: string;
   onSelect: (id: string) => void;
@@ -78,7 +79,7 @@ type State = {
     selected: string;
   } | null;
   restyle: () => void;
-  tint: () => void;
+  tint: (overview?: boolean) => void;
   disposePack: () => void;
   ship: T.Object3D | null;
   items: Map<string, Item>;
@@ -106,9 +107,13 @@ const inspectionTints = Object.fromEntries(
 const issueOutlineTint = 0xa62221;
 const HOVER_INTERVAL_MS = 48;
 
-function bundleTint(props: Props, id: string, baseTint: number): number {
+function bundleBaseTint(kind: string): number {
+  return kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56;
+}
+
+function bundleTint(props: Props, id: string, baseTint: number, overview = false): number {
   const highlight = highlightFor(id, props.selected, props.relations);
-  if (highlight) return inspectionTints[highlight];
+  if (highlight && (!overview || highlight !== "muted")) return inspectionTints[highlight];
   if (props.issueIds.has(id)) return ISSUE_COLOR;
   const color = props.palette?.color(id);
   return color ? parseInt(color.slice(1), 16) : baseTint;
@@ -121,6 +126,22 @@ function itemBounds(item: Item): T.Box3 {
     item.mesh.position.clone().sub(half),
     item.mesh.position.clone().add(half),
   );
+}
+
+function placedCargoBounds(plan: Plan): T.Box3 {
+  const units = new Map(plan.units.map((unit) => [unit.id, unit]));
+  const box = new T.Box3(), point = new T.Vector3();
+  const halfLength = plan.hold.length_mm / 2, halfWidth = plan.hold.width_mm / 2;
+  for (const placement of plan.placements) {
+    const unit = units.get(placement.unit_id);
+    if (!unit) continue;
+    const [width, depth] = footprint(unit, placement);
+    const height = dimensions(unit)[2];
+    const x = placement.x_mm - halfLength, z = placement.y_mm - halfWidth;
+    box.expandByPoint(point.set(x, placement.z_mm, z).divideScalar(1000));
+    box.expandByPoint(point.set(x + width, placement.z_mm + height, z + depth).divideScalar(1000));
+  }
+  return box;
 }
 
 export default function Scene(props: Props) {
@@ -342,11 +363,11 @@ export default function Scene(props: Props) {
         for (const c of mesh.children) if (c.userData.band) c.visible = solid;
       }
     };
-    s.tint = () => {
+    s.tint = (overview = false) => {
       const dirty = new Set<T.InstancedMesh>(),
         c = new T.Color();
       for (const r of s.packRanges) {
-        const color = bundleTint(latest.current, r.id, PIPE_COLOR);
+        const color = bundleTint(latest.current, r.id, PIPE_COLOR, overview);
         if (color === r.color || !r.mesh.instanceColor) continue;
         r.color = color;
         c.set(color);
@@ -407,27 +428,48 @@ export default function Scene(props: Props) {
       s.render();
     };
     const captureViews = (): CapturePanel[] => {
-      const focus = s.items.has(latest.current.selected) ? latest.current.selected : null;
+      const props = latest.current;
+      const focus = s.items.has(props.selected) ? props.selected : null;
       const labels = panelLabels(focus);
-      const angles = ["top", "side", "end", focus ? "focus" : "fit"];
+      const overviewBounds = placedCargoBounds(props.reportPlan);
+      if (overviewBounds.isEmpty()) overviewBounds.setFromObject(hold);
       const size = renderer.getSize(new T.Vector2());
       const width = 720, height = 420;
       const captureCamera = camera.clone();
       captureCamera.aspect = width / height;
+      const capture = (kind: string, bounds: T.Box3, label: string): CapturePanel => {
+        frameCargo(captureCamera, bounds, kind);
+        renderer.render(scene, captureCamera);
+        // Copy this frame synchronously, before WebGL clears the drawing buffer.
+        const image = document.createElement("canvas");
+        image.width = canvas.width;
+        image.height = canvas.height;
+        const context = image.getContext("2d");
+        if (!context) throw new Error("Không tạo được khung ảnh PNG.");
+        context.drawImage(canvas, 0, 0);
+        return { label, image };
+      };
+      const colors = new Map<T.MeshStandardMaterial, T.Color>();
       try {
         renderer.setSize(width, height, false);
-        return angles.map((kind, index) => {
-          frameCargo(captureCamera, boundsFor(kind), kind);
-          renderer.render(scene, captureCamera);
-          // Copy this frame synchronously, before WebGL clears the drawing buffer.
-          const image = document.createElement("canvas");
-          image.width = canvas.width;
-          image.height = canvas.height;
-          const context = image.getContext("2d");
-          if (!context) throw new Error("Không tạo được khung ảnh PNG.");
-          context.drawImage(canvas, 0, 0);
-          return { label: labels[index], image };
-        });
+        let panels: CapturePanel[];
+        try {
+          for (const [id, { mesh }] of s.items) {
+            const material = mesh.material as T.MeshStandardMaterial;
+            const tint = bundleTint(props, id, bundleBaseTint(mesh.userData.kind), true);
+            if (material.color.getHex() === tint) continue;
+            colors.set(material, material.color.clone());
+            material.color.setHex(tint);
+          }
+          s.tint(true);
+          panels = ["top", "side", "end"].map((kind, index) => capture(kind, overviewBounds, labels[index]));
+          if (!focus) panels.push(capture("fit", overviewBounds, labels[3]));
+        } finally {
+          for (const [material, color] of colors) material.color.copy(color);
+          s.tint();
+        }
+        if (focus) panels.push(capture("focus", boundsFor("focus"), labels[3]));
+        return panels;
       } finally {
         renderer.setSize(size.x, size.y, false);
         s.render();
@@ -626,7 +668,7 @@ export default function Scene(props: Props) {
         const mesh = new T.Mesh(
           new T.BoxGeometry(dx, dz, dy),
           new T.MeshStandardMaterial({
-            color: u.kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56,
+            color: bundleBaseTint(u.kind),
             roughness: 0.55,
             metalness: 0.2,
           }),
@@ -667,7 +709,7 @@ export default function Scene(props: Props) {
         p.y_mm / 1000 + dy / 2 - W / 2,
       );
       const m = item.mesh.material as T.MeshStandardMaterial;
-      const baseTint = u.kind === "BAR_BUNDLE" ? 0x3a887c : 0xc69b56;
+      const baseTint = bundleBaseTint(u.kind);
       m.color.set(bundleTint(props, u.id, baseTint));
       const issue = props.issueIds.has(u.id);
       const packingWarning = props.warnIds.has(u.id);

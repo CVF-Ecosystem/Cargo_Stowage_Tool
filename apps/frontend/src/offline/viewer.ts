@@ -7,9 +7,9 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { components } from "../api/generated/api";
 import { frameCargo } from "../viewer-3d/cargoCamera";
-import { cardRows, createPalette, modeLabels, renderCard, type ColorMode } from "../viewer-3d/presentation";
+import { cardRows, createPalette, modeLabels, packingWarningText, renderCard, type ColorMode } from "../viewer-3d/presentation";
 import { projectSvg } from "../viewer-3d/reportProjection";
-import { createReportSheet, panelLabels, saveSheet, sheetDisclaimer, svgImage } from "../viewer-3d/reportSheet";
+import { createReportSheet, panelLabels, saveSheet, sheetContextLine, sheetDisclaimer, svgImage } from "../viewer-3d/reportSheet";
 import {
   columnTops, layerLabel, layerOptions, mutedColor, relationColors, highlightFor, inspectionColors, selectedColor,
   supportRelations, visibleIds,
@@ -28,7 +28,9 @@ type View = {
   kind: "webgl" | "svg";
   draw: (boxes: Box[], selected: string | null, relations: Relations, palette: Palette) => void;
   frame: (kind: Frame, boxes: Box[]) => void;
-  capture?: (frames: readonly Frame[], boxes: Box[], focus: Box | undefined) => HTMLCanvasElement[];
+  capture?: (
+    frames: readonly Frame[], focus: Box | undefined, selected: string | null, relations: Relations, palette: Palette,
+  ) => HTMLCanvasElement[];
   destroy: () => void;
 };
 
@@ -87,14 +89,6 @@ const kilograms = (g: number) => `${decimalFormat.format(g / 1000)} kg (${g} g)`
 const metres = (mm: number) => decimalFormat.format(mm / 1000);
 const unavailable = "WebGL không khả dụng · đang dùng mặt bằng 2D";
 const warningColors = { issue: "#b9503e", envelope: "#b27a22" };
-const packingMessages = new Map([
-  ["INPUT_INVALID", "Số ống hoặc kích thước bó không hợp lệ."],
-  ["OD_MISSING", "Thiếu hoặc không hợp lệ đường kính ngoài của ống."],
-  ["OD_EXCEEDS_SECTION", "Đường kính ngoài của ống lớn hơn mặt cắt bó."],
-  ["PIECES_DO_NOT_FIT", "Không xếp vừa số ống trong mặt cắt bó."],
-  ["ENVELOPE_LOOSE", "Khối bao rộng hơn cách xếp ống."],
-  ["SOURCE_WARNING", "Dữ liệu nguồn có cảnh báo cần xác minh."],
-]);
 const kindColors = { bar: "#3e8471", pipe: "#927f59" };
 const hoverIntervalMs = 80;
 const captureWidth = 720;
@@ -265,6 +259,11 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
   const cargo = new InstancedMesh(geometry, material, boxes.length);
   cargo.frustumCulled = false;
   scene.add(cargo);
+  const selectionGeometry = new EdgesGeometry(geometry);
+  const selectionMaterial = new LineBasicMaterial({ color: selectedColor });
+  const selectionEdges = new LineSegments(selectionGeometry, selectionMaterial);
+  selectionEdges.visible = false;
+  scene.add(selectionEdges);
   const color = new Color();
   const holdBounds = new Box3(new Vector3(0, 0, 0), new Vector3(length, height, width));
   const boundsFor = (box: Box) => new Box3(
@@ -298,6 +297,7 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
     for (const box of current) bounds.union(cargoBounds.get(box)!);
     return bounds;
   };
+  const reportBounds = boundsForBoxes(boxes);
   const frameView = (kind: Frame, current: Box[]) => {
     const { center } = frameCargo(camera, boundsForBoxes(current), kind);
     canvas.dataset.cameraView = kind;
@@ -383,16 +383,29 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
   return {
     kind: "webgl",
     frame: frameView,
-    capture(frames, current, focus) {
+    capture(frames, focus, selected, relations, palette) {
       const originalSize = renderer.getSize(new Vector2());
       const originalRatio = renderer.getPixelRatio();
       const sheetCamera = new PerspectiveCamera(camera.fov, captureWidth / captureHeight);
+      const instanceColor = cargo.instanceColor;
+      const originalColors = instanceColor?.array.slice();
+      const restoreColors = () => {
+        if (!instanceColor || !originalColors) return;
+        instanceColor.array.set(originalColors);
+        instanceColor.needsUpdate = true;
+      };
       try {
         renderer.setPixelRatio(1);
         renderer.setSize(captureWidth, captureHeight, false);
-        const bounds = boundsForBoxes(current);
+        for (const [index, { unit }] of shown.entries()) {
+          if (highlightFor(unit.id, selected, relations) === "muted" && !warningColorFor(unit, flagged)) {
+            cargo.setColorAt(index, color.set(palette.color(unit.id)));
+          }
+        }
+        if (instanceColor) instanceColor.needsUpdate = true;
         return frames.map((kind) => {
-          frameCargo(sheetCamera, kind === "focus" && focus ? cargoBounds.get(focus)! : bounds, kind);
+          if (kind === "focus") restoreColors();
+          frameCargo(sheetCamera, kind === "focus" && focus ? cargoBounds.get(focus)! : reportBounds, kind);
           const panel = document.createElement("canvas");
           panel.width = captureWidth;
           panel.height = captureHeight;
@@ -403,6 +416,7 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
           return panel;
         });
       } finally {
+        restoreColors();
         renderer.setSize(originalSize.x, originalSize.y, false);
         renderer.setPixelRatio(originalRatio);
         render();
@@ -411,11 +425,13 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
     draw(current, selected, relations, palette) {
       shown = current;
       const unitColors = diagnostics ? new Map<string, string>() : null;
+      let selectedBox: Box | undefined;
       for (const [index, box] of current.entries()) {
         cargo.setMatrixAt(index, matrices.get(box)!);
         const highlight = highlightFor(box.unit.id, selected, relations);
+        if (highlight === "selected") selectedBox = box;
         const warning = warningColorFor(box.unit, flagged);
-        // WebGL cubes have no warning outline, so their fill carries the warning.
+        // The fill carries warnings, while the selected box has its own edge marker.
         const fill = warning ?? (highlight ? inspectionColors[highlight] : palette.color(box.unit.id));
         cargo.setColorAt(index, color.set(fill));
         if (unitColors) {
@@ -427,8 +443,24 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
       if (cargo.instanceColor) cargo.instanceColor.needsUpdate = true;
       cargo.count = current.length;
       if (unitColors) canvas.dataset.unitColors = JSON.stringify(Object.fromEntries(unitColors));
-      if (selected !== null && current.some((box) => box.unit.id === selected)) canvas.dataset.selectedUnit = selected;
-      else delete canvas.dataset.selectedUnit;
+      selectionEdges.visible = selectedBox !== undefined;
+      if (selectedBox) {
+        const bounds = cargoBounds.get(selectedBox)!;
+        bounds.getCenter(selectionEdges.position);
+        bounds.getSize(selectionEdges.scale).multiplyScalar(1.004);
+        selectionEdges.name = selectedBox.unit.id;
+        canvas.dataset.selectedUnit = selectedBox.unit.id;
+      } else {
+        delete canvas.dataset.selectedUnit;
+      }
+      if (diagnostics && selectionEdges.visible) {
+        canvas.dataset.selectedOutline = JSON.stringify({
+          id: selectionEdges.name,
+          color: "#" + selectionEdges.material.color.getHexString(),
+        });
+      } else {
+        delete canvas.dataset.selectedOutline;
+      }
       render();
     },
     destroy() {
@@ -439,6 +471,8 @@ function webglView(host: HTMLElement, hold: Report["hold"], boxes: Box[], flagge
       cargo.dispose();
       geometry.dispose();
       material.dispose();
+      selectionGeometry.dispose();
+      selectionMaterial.dispose();
       holdEdges.dispose();
       holdMaterial.dispose();
       renderer.dispose();
@@ -567,7 +601,7 @@ function saveSvgSheet(meta: Parameters<typeof createReportSheet>[0], panels: SVG
   const localTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
   line(meta.name, 44, 57, 38);
   line(`Mã ảnh chụp: ${meta.snapshotId} · ${localTime.format(new Date())} (+07)`, 44, 94, 22);
-  line(`Tô theo: ${modeLabels[meta.mode]} · ${meta.layer}`, 44, 127, 22);
+  line(sheetContextLine(meta), 44, 127, 22);
   panels.forEach((panel, index) => {
     const x = 44 + index % 2 * 766;
     const y = 160 + Math.floor(index / 2) * 416;
@@ -761,11 +795,13 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
   add(legend, "span", "Hình khối bao");
   const colorLegend = add(legend, "div");
   colorLegend.id = "cargo-color-legend";
-  const inspectionLegend = [
-    ["Bó đang chọn", selectedColor],
-    ["Bó đỡ trực tiếp", relationColors.supports],
-    ["Bó phía trên cần nhấc trước", relationColors.above],
-    ["Bó khác khi có lựa chọn", mutedColor],
+  const selectionLegend = {
+    selected: { label: "Bó đang chọn", color: selectedColor },
+    supports: { label: "Bó đỡ trực tiếp", color: relationColors.supports },
+    above: { label: "Bó phía trên cần nhấc trước", color: relationColors.above },
+    muted: { label: "Bó khác khi có lựa chọn", color: mutedColor },
+  };
+  const warningLegend = [
     ["Lỗi Cargo", warningColors.issue],
     ["Cảnh báo chỉ khối bao", warningColors.envelope],
   ].map(([label, color]) => ({ label, color }));
@@ -782,7 +818,7 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     for (const entry of palette.legend) addLegendEntry(colorLegend, entry);
   }
   drawColorLegend();
-  for (const entry of inspectionLegend) addLegendEntry(legend, entry);
+  for (const entry of [...Object.values(selectionLegend), ...warningLegend]) addLegendEntry(legend, entry);
   const selection = add(panel, "p");
   selection.id = "cargo-selection";
   selection.setAttribute("aria-live", "polite");
@@ -805,17 +841,10 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
       return;
     }
     unitCard.dataset.inspectedUnit = unit.id;
-    const warnings = [...(issuesByUnit.get(unit.id) ?? [])];
-    const packingCodes = new Set(unit.packing?.reason_codes ?? []);
-    if (unit.dimension_warning) packingCodes.add("SOURCE_WARNING");
-    if (unit.packing?.status === "ENVELOPE_ONLY") {
-      warnings.push("ENVELOPE_ONLY · Chỉ khối bao");
-    }
-    for (const code of packingCodes) {
-      const message = code === "SOURCE_WARNING" && unit.dimension_warning
-        ? "Kích thước nguồn cần xác minh." : packingMessages.get(code);
-      warnings.push(message ? `${code} · ${message}` : code);
-    }
+    const warnings = [
+      ...(issuesByUnit.get(unit.id) ?? []),
+      ...packingWarningText(unit.packing?.status === "ENVELOPE_ONLY", unit.packing?.reason_codes ?? [], Boolean(unit.dimension_warning)),
+    ];
     renderCard(unitCard, cardRows(unit, unit.dimensions_um.map((um) => um / 1000), unit.placement, warnings));
   }
 
@@ -824,14 +853,22 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     const capturedView = view;
     const focus = selected === null ? undefined : byId.get(selected);
     const visibleFocus = focus && current.includes(focus) ? focus : undefined;
+    const reportHighlights = new Set(current
+      .filter(({ unit }) => capturedView.kind === "svg" || unit.id === selected || !warningColorFor(unit, flagged))
+      .map(({ unit }) => highlightFor(unit.id, selected, relations)));
+    const reportSelection = (["selected", "supports", "above", "muted"] as const)
+      .filter((highlight) => reportHighlights.has(highlight) &&
+        (highlight !== "muted" || (visibleFocus && capturedView.kind === "webgl")))
+      .map((highlight) => selectionLegend[highlight]);
     const frames: Frame[] = ["top", "side", "end", visibleFocus ? "focus" : "fit"];
     const labels = panelLabels(visibleFocus?.unit.id ?? null);
     const metadata = {
       name: report.header.plan_name,
       snapshotId: report.header.snapshot_id,
       mode: colorMode,
-      layer: `Lọc tầng: ${maxLayer === null ? "Tất cả" : layerLabel(maxLayer)}`,
-      legend: [...palette.legend, ...inspectionLegend],
+      layer: maxLayer === null ? "Tất cả" : layerLabel(maxLayer),
+      playback: step === null ? undefined : `Bước ${step}/${boxes.length}`,
+      legend: [...palette.legend, ...reportSelection, ...warningLegend],
     };
     const filename = `cargo-${report.header.snapshot_id}`;
     let svgPanels: SVGSVGElement[] | undefined;
@@ -840,17 +877,21 @@ function mount(main: HTMLElement, { report, sequence }: OfflineData): void {
     try {
       let images: CanvasImageSource[];
       if (capturedView.capture) {
-        images = capturedView.capture(frames, current, visibleFocus);
+        images = capturedView.capture(frames, visibleFocus, selected, relations, palette);
       } else {
         const holdSize = [hold.length_mm, hold.width_mm, hold.height_mm];
-        const shapes = current.map((box) => {
-          const { id } = box.unit;
-          const highlight = highlightFor(id, selected, relations);
-          const stroke = warningColorFor(box.unit, flagged);
-          const fill = highlight ? inspectionColors[highlight] : stroke ?? palette.color(id);
-          return { ...box, id, fill, stroke };
+        svgPanels = frames.map((frame) => {
+          const shapes = current.map((box) => {
+            const { id } = box.unit;
+            const inspection = highlightFor(id, selected, relations);
+            const highlight = frame !== "focus" && inspection === "muted" ? null : inspection;
+            const warning = warningColorFor(box.unit, flagged);
+            const fill = highlight ? inspectionColors[highlight] : warning ?? palette.color(id);
+            const stroke = highlight === "selected" ? selectedColor : warning;
+            return { ...box, id, fill, stroke, warningStroke: highlight === "selected" ? warning : undefined };
+          });
+          return projectSvg(holdSize, shapes, frame, visibleFocus?.unit.id ?? null, boxes);
         });
-        svgPanels = frames.map((frame) => projectSvg(holdSize, shapes, frame, visibleFocus?.unit.id ?? null));
         images = await Promise.all(svgPanels.map(svgImage));
       }
       const sheet = createReportSheet(metadata, images.map((image, index) => ({ image, label: labels[index] })));

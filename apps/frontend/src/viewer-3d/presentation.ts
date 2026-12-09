@@ -9,7 +9,7 @@ type Unit = {
   id: string; kind: string; mass_g: number;
   group_id?: string | null; source_ref?: { group_id: string } | null;
 };
-const groupColors = ["#147d68", "#8172ad", "#99b14e", "#537c99", "#a58252", "#658850", "#866782"];
+const groupColors = ["#147d68", "#8172ad", "#99b14e", "#537c99", "#39c9c4", "#658850", "#866782"];
 const otherColor = "#858982";
 const noSourceColor = "#e4e0d8";
 const groupId = (unit: Unit) => unit.group_id ?? unit.source_ref?.group_id ?? null;
@@ -67,6 +67,27 @@ export function createPalette(
     if (low !== high) legend.push({ label: tonnes(high) + " tấn", color: tint(high) });
   }
   return { color: id => colors.get(id) ?? noSourceColor, legend };
+}
+
+const packingMessages = new Map([
+  ["INPUT_INVALID", "Số ống hoặc kích thước bó không hợp lệ."],
+  ["OD_MISSING", "Thiếu hoặc không hợp lệ đường kính ngoài của ống."],
+  ["OD_EXCEEDS_SECTION", "Đường kính ngoài của ống lớn hơn mặt cắt bó."],
+  ["PIECES_DO_NOT_FIT", "Không xếp vừa số ống trong mặt cắt bó."],
+  ["ENVELOPE_LOOSE", "Khối bao rộng hơn cách xếp ống."],
+  ["SOURCE_WARNING", "Dữ liệu nguồn có cảnh báo cần xác minh."],
+]);
+// Saved reports carry packing reason codes; use the same text in both viewers.
+export function packingWarningText(envelope: boolean, reasonCodes: readonly string[], dimensionWarning: boolean): string[] {
+  const codes = new Set(reasonCodes);
+  if (dimensionWarning) codes.add("SOURCE_WARNING");
+  const lines = envelope ? ["ENVELOPE_ONLY · Chỉ khối bao"] : [];
+  for (const code of [...codes].sort()) {
+    const message = code === "SOURCE_WARNING" && dimensionWarning
+      ? "Kích thước nguồn cần xác minh." : packingMessages.get(code);
+    lines.push(message ? code + " · " + message : code);
+  }
+  return lines;
 }
 
 export function cardRows(
