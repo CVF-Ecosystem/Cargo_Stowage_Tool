@@ -12,6 +12,10 @@ Chủ dự án mở cả ba mục ngày 08/12 theo B1. Nền main 0c2fe02. Dùng
 
 ## Màu và thứ tự thể hiện
 
-Giữ màu theo loại hiện có. Thang khối lượng xanh lá từ #d6f4d2 đến #17613c; thang bước tím từ #eee5fa đến #593b79. Chọn hai thang đơn sắc để độ đậm tăng cùng đại lượng. Bảy sắc nhóm #147d68, #8172ad, #99b14e, #537c99, #a58252, #658850, #866782; nhóm khác #858982, thiếu nguồn #e4e0d8. Tách bảng thuộc tính khỏi đỏ/cam cảnh báo và bộ màu quan hệ G5. Chọn, đỡ trực tiếp, phải nhấc trước và mờ theo G5. Giữ dấu lỗi riêng trên bó liên quan bằng viền hoặc màu cảnh báo ưu tiên ở renderer thiếu viền.
+Giữ màu theo loại hiện có. Thang khối lượng xanh lá từ #d6f4d2 đến #17613c; thang bước tím từ #eee5fa đến #593b79. Chọn hai thang đơn sắc để độ đậm tăng cùng đại lượng. Bảy sắc nhóm #147d68, #8172ad, #99b14e, #537c99, #39c9c4, #658850, #866782; nhóm khác #858982, thiếu nguồn #e4e0d8. Tách bảng thuộc tính khỏi đỏ/cam cảnh báo và bộ màu quan hệ G5. Chọn, đỡ trực tiếp, phải nhấc trước và mờ theo G5. Giữ dấu lỗi riêng trên bó liên quan bằng viền hoặc màu cảnh báo ưu tiên ở renderer thiếu viền.
 
 Chỉ dùng DB tạm. HTML giữ CSP ghim hash, MIT three, ≤5 MB, 0 lưu trữ, 0 mạng, 0 innerHTML. Bằng chứng chỉ dùng fixture tổng hợp. Ghi hash, số đo ca 2.000 bó, ảnh desktop/390, hai ảnh ghép và file HTML thật. Chạy pytest, build và Playwright toàn bộ.
+
+## Bổ sung thiết kế sau review 09/12
+
+Ba khung tổng quan định khung theo toàn bộ hàng đã đặt (hầm khi rỗng), chỉ vẽ bó đang hiện. Bó ngoài chuỗi giữ màu thuộc tính; bó liên quan và dấu cảnh báo vẫn phân biệt được. Khung thứ tư tập trung vào bó chọn còn thấy, hoặc vừa khung. Khi phát một phần, đầu ảnh ghi Bước k/N cùng lọc tầng. Trên WebGL offline, bó chọn có thêm viền #23212e độc lập với fill cảnh báo. Thẻ hai viewer dùng chung mã và câu cảnh báo packing. Nhóm thứ năm dùng xanh ngọc sáng #39c9c4 để tách khỏi đỏ/cam cảnh báo và hồng quan hệ. Màu loại ống cũ #927f59 vẫn gần nâu cảnh báo.

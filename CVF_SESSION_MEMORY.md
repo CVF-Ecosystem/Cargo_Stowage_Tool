@@ -5,11 +5,11 @@ Memory class: POINTER_RECORD
 ## Current Truth
 
 - Contract: cvf.downstreamContinuityContract@1.0.0
-- Current mode: REVIEW
-- Active phase: REVIEW
+- Current mode: BUILD
+- Active phase: BUILD
 - Active handoff: CVF_SESSION/handoffs/AGENT_HANDOFF_G6.md
 
-Claude independently reviews G6 at c657b34 with its synthetic evidence before FREEZE.
+Repair G6 S1-S6 and N1 under the admitted order, then return to Claude.
 
 ## Current operator boundary
 

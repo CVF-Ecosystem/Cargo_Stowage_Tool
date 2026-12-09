@@ -1,10 +1,20 @@
 # Cargo G6 — work order
 
-Status: COMPLETE_PENDING_REVIEW
-dispatchKind: INITIAL
+Status: DISPATCH_READY
+dispatchKind: REWORK
+reviewerLocalRepairBoundary: MATERIAL_DESIGN_CHANGE
+reviewerLocalRepairBasis: Capture colors, framing and warning identity change materially. New browser proof and four-renderer outputs required.
+unchangedObjective: YES
+unchangedDesign: NO
+unchangedPaths: YES
+unchangedAuthority: YES
+unchangedEffects: YES
+unchangedCommitOwner: YES
+evidenceDetermined: YES
+focusedVerification: Verify selection colors and missing support on both renderers of each delivery, then run the full regression suite.
 Owner: Local Root Cargo
 Risk: R2
-Base: 0c2fe02
+Base: 66152c1
 
 ## Quyền và phạm vi
 
@@ -12,9 +22,13 @@ B1, yêu cầu ngày 08/12 và SPEC docs/specs/SCST_3D_G6.md. BUILD trong apps/f
 
 Brief LAW bb1baf6, SHA-256 7c48a4dfe9714e87950bae73d20d2dae2850df9ff425e06bc9e6a71d4934eb0f. Chỉ xuất bằng chứng tổng hợp. Giữ backend, dependency, lockfile và cấu hình đóng gói hiện tại.
 
+## Review có điều kiện và phạm vi sửa
+
+LAW 807f172, SHA-256 ae82335d5dfec26e4ef547d6552a1f67992a0b80f235bb1cc08a9ba5826e8ee6. S1–S2 phát sinh do lấy màu và khung trực tiếp từ cảnh tương tác mà ảnh thiếu bước phát. S3 do hai nguồn câu cảnh báo. S4 do fixture chỉ có lỗi hình học. S5 do dùng chung fill cho cảnh báo và lựa chọn. S6 do màu nhóm gần cam; N1 cần liên kết mô tả khi focus. Sửa và kiểm cả bốn đường xuất; giữ sup03 budget, chỉ dùng dữ liệu tổng hợp trong bằng chứng, còn khoảng 147 phút. Claude kiểm lại một lần.
+
 ## Checker Source Read-Ahead Block
 
-Đã đọc các checker closeability, coverage, continuity và routing trong `scripts/cvf_gates/`. Trạng thái `DISPATCH_READY`, route `INITIAL`, coverage pha `DISPATCH` và action `IMPLEMENT`, đủ ba hàng G6-01 đến G6-03.
+Đã đọc các checker closeability, coverage, continuity và routing trong `scripts/cvf_gates/`. Trạng thái `DISPATCH_READY`, route `REWORK`, coverage pha `DISPATCH` và action `IMPLEMENT`, đủ ba hàng G6-01 đến G6-03.
 
 ## Gate-To-Role Closeability Contract
 
@@ -60,65 +74,50 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
       "decision": "Xét bản xuất và bằng chứng, xác định phần cần sửa hoặc chuyển review."
     }
   },
-  "phase": "REVIEW",
+  "phase": "DISPATCH",
   "action": {
-    "kind": "REVIEW",
+    "kind": "IMPLEMENT",
     "selected": [
       "G6-01",
       "G6-02",
       "G6-03"
     ],
-    "owner": "Claude independent reviewer",
+    "owner": "Codex Local IMPLEMENTATION_WORKER",
     "output": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-    "budgetMinutes": 180,
+    "budgetMinutes": 147,
     "stop": "Khi giao REVIEW hoặc hết ngân sách 180 phút gồm sửa sau review.",
-    "next": "Claude reviews final code and the documented synthetic outputs before FREEZE."
+    "next": "Claude review độc lập rồi Local Root mới xét FREEZE."
   },
   "rows": [
     {
       "id": "G6-01",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent review pending.",
-      "owner": "Claude independent reviewer",
+      "state": "NOT_STARTED",
+      "gap": "Kiểm bốn chế độ màu và ưu tiên lỗi.",
+      "owner": "Codex Local",
       "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-      "evidence": [
-        {
-          "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-          "sha256": "b0629cb291e787dd0c91c80a4c941814032d117b56d7685586513c82352a4b48"
-        }
-      ]
+      "evidence": []
     },
     {
       "id": "G6-02",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent review pending.",
-      "owner": "Claude independent reviewer",
+      "state": "NOT_STARTED",
+      "gap": "Kiểm thông tin, thao tác và độ trễ.",
+      "owner": "Codex Local",
       "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-      "evidence": [
-        {
-          "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-          "sha256": "b0629cb291e787dd0c91c80a4c941814032d117b56d7685586513c82352a4b48"
-        }
-      ]
+      "evidence": []
     },
     {
       "id": "G6-03",
-      "state": "IMPLEMENTED_UNPROVED",
-      "gap": "Independent review pending.",
-      "owner": "Claude independent reviewer",
+      "state": "NOT_STARTED",
+      "gap": "Kiểm ảnh ghép và hồi quy.",
+      "owner": "Codex Local",
       "destination": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-      "evidence": [
-        {
-          "path": "docs/reviews/SCST_3D_G6_EVIDENCE/worker-return.md",
-          "sha256": "b0629cb291e787dd0c91c80a4c941814032d117b56d7685586513c82352a4b48"
-        }
-      ]
+      "evidence": []
     }
   ],
   "supportingWork": [],
   "conclusions": {
     "tranche": "PENDING",
-    "trancheSummary": "Implementation and worker regression tests complete; independent review pending.",
+    "trancheSummary": "G6 đang triển khai.",
     "trancheEvidence": [],
     "product": "PENDING",
     "productSummary": "Chờ review và nghiệm thu nghiệp vụ.",
@@ -127,5 +126,3 @@ foreseeableFileSplitDisposition: COVERED_BY_BOUNDED_PATH_FAMILY
   }
 }
 ```
-
-[Hồ sơ bàn giao G6](../reviews/SCST_3D_G6_EVIDENCE/worker-return.md).

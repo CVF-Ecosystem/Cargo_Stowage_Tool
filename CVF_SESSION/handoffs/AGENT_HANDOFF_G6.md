@@ -5,10 +5,10 @@ Status: ACTIVE
 ## Current State
 
 - Project: Cargo_Stowage_Tool
-- Current mode: REVIEW
-- Active phase: REVIEW
-- Active role: REVIEWER
-- Next allowed move: Claude independently reviews G6 at c657b34 with its synthetic evidence before FREEZE.
+- Current mode: BUILD
+- Active phase: BUILD
+- Active role: IMPLEMENTATION_WORKER
+- Next allowed move: Repair G6 S1-S6 and N1 under the admitted order, then return to Claude.
 - Parked operator checkpoint: Owner business acceptance and future G6 merge/public push. Prior measured-hold, M5c and M4 checkpoints remain.
 - Active tranche: G6
 
